@@ -336,3 +336,148 @@ body{background:#101219}.icon{display:inline-block;width:25px;height:25px;vertic
 .mc-trip .mc-terms {padding:9px 8px 9px 25px;margin:8px 0;background:#f1e6c9;border-radius:8px;font-size:12px;line-height:1.6}
 .mc-trip.inspecting .mc-admission-head,.mc-trip.inspecting .mc-admission p {display:none}
 .mc-trip.inspecting .mc-admission-foot {border:none;padding:0}
+
+/* Immersive player: keep the photographs full bleed under the live controls. */
+.player-background canvas,.player-background .scene-photo {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block;
+}
+.player-background .scene-photo[hidden]{display:none}
+.player .player-shade{
+  background:linear-gradient(180deg,rgba(12,9,9,.27),transparent 19%,transparent 53%,rgba(19,14,15,.25) 67%,rgba(14,11,13,.86) 100%);
+}
+.player .player-toolbar .circle{
+  background:rgba(29,24,25,.34);border:1px solid rgba(255,248,239,.24);color:#fff9f1;
+}
+.player .player-controls{left:26px;right:26px;bottom:clamp(24px,5.3vh,48px);color:#fcf8f1}
+.player .player-title{margin:0}
+.player .player-title h1{font-size:27px;letter-spacing:.02em;font-weight:560;text-shadow:0 2px 12px #120c0c88}
+.player .scene-category{color:#f2e0c9;letter-spacing:.12em;font-size:12px;margin:0 0 7px}
+.player .big-play{border-radius:50%;width:58px;height:58px;background:#faf3e9;color:#332a28;box-shadow:0 4px 18px #17101233}
+.player .big-play .icon{width:23px;height:23px}
+.player .player-progress{margin:17px 0 24px;gap:10px;color:#f1e9df;font-size:11px;font-variant-numeric:tabular-nums}
+.player .progress::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,#f8eee2 var(--progress),#ffffff51 var(--progress))}
+.player .progress::-webkit-slider-thumb{background:#fff7ed;margin-top:-3.5px}
+.player .progress::-moz-range-track{height:3px;background:#ffffff51}
+.player .progress::-moz-range-progress{background:#f8eee2}
+.player .player-tools button{min-height:44px;font-size:12px;gap:7px;color:#f6ece4}
+.player .player-tools .icon{width:23px;height:23px}
+.player .player-tools button:has([fill="currentColor"]){color:#f4cbb1}
+.entering-player .player-controls,.entering-player .player-toolbar{
+  animation:scene-controls-in .8s .27s ease-out both;
+}
+@keyframes scene-controls-in{from{opacity:0;visibility:hidden;transform:translateY(5px)}to{opacity:1;visibility:visible;transform:none}}
+#scene-notes{margin-top:16px;padding:12px 0;border-top:1px solid #ffffff24;color:#d4d7e1;font-size:13px}
+#scene-notes summary{cursor:pointer}
+#scene-notes p{line-height:1.6;margin:10px 0 4px}
+#shortcuts button[data-a=previewPlayer]{color:#ffdfc7;border-color:#c29977}
+@media(max-width:760px){
+  body:has(#app>.player){display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+  body:has(#app>.player) aside{display:contents}
+  body:has(#app>.player) aside>:not(#scene-notes){display:none}
+  body:has(#app>.player) #phone{grid-row:1}
+  #scene-notes:not([hidden]){grid-row:2;width:min(100%,480px);margin:0 auto;padding:14px 22px}
+}
+
+/* Project each fixed view about the same lens centre. Separate passes keep
+   the physically nearer turntable in front at their shared angular boundary. */
+.player-camera,.camera-lens{position:absolute;inset:0;pointer-events:none}
+.player-camera{overflow:hidden;transform-origin:center;will-change:transform}
+.camera-lens{perspective:var(--camera-focal);perspective-origin:50% 50%}
+.camera-plane{position:absolute;transform-origin:50% 50%;will-change:transform}
+.player-background canvas[hidden]{display:none}
+.camera-plane canvas{object-fit:fill}
+/* Registered photographic extension, behind the animated record. */
+.camera-table{position:absolute;transform-origin:0 0;pointer-events:none}
+.camera-table img{display:block;width:100%;height:100%}
+.camera-table::before{
+  content:"";position:absolute;inset:61% -5% -5% 3%;z-index:-1;
+  background:radial-gradient(ellipse at 48% 48%,#160e09a8 0%,#1c130c65 45%,transparent 72%);
+  transform:rotate(12deg);
+}
+.camera-live-deck{
+  mask-image:linear-gradient(to bottom,transparent 24%,black 40%,black 62%,transparent 76%),
+             linear-gradient(to right,transparent,black 4%,black 96%,transparent);
+  mask-composite:intersect;
+}
+
+.player-actions{display:flex;gap:10px;align-items:center}
+.player-actions [aria-pressed="true"]{color:#ffcfb9}
+.player-background .scene-film{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+@media(prefers-reduced-motion:reduce){
+  .entering-player .player-controls,.entering-player .player-toolbar{animation:none}
+}
+/* 晚安博物馆：海岸与地形压暗，馆灯在未报名、已集章和盖章过程中都保持亮起。 */
+.challenge-page.mc-trip,.mc-trip .mc-board-frame,.mc-trip .mc-viewport {background:#233e52;color:#e7eee5}
+#phone:has(#app>:is(.mc-trip,.mc-calendar-page)) #status {color:#e3e9db}
+.mc-trip .mc-board-frame.overview .mc-viewport {background:repeating-linear-gradient(0deg,#233e52 0 30px,#274557 31px 32px)}
+.mc-trip .mc-sea-names,.mc-calendar-page .mc-sea-names {fill:#95b5ba;opacity:.65}
+.mc-trip .mc-trails path,.mc-calendar-page .mc-trails path {stroke:#d6c598;opacity:.65;stroke-width:3}
+.mc-trip .mc-depart {color:#eff0db;background:linear-gradient(transparent,#233e52de 40%,#233e52 85%)}
+.mc-trip .mc-flight-row small {color:#b6cac9}
+.mc-trip progress,.mc-trip progress::-webkit-progress-bar {background:#526c70}
+.mc-trip progress::-webkit-progress-value {background:#efc986}
+.mc-trip progress::-moz-progress-bar {background:#efc986}
+.mc-trip .mc-join-dock {background:linear-gradient(transparent,#233e52 90%)}
+.mc-trip .mc-world-nav,.mc-trip .mc-map-btn,.mc-trip .mc-trip-head .toolbar,.mc-trip .mc-log {background:#233946f2;border:1px solid #70807c;color:#f3e8c4}
+.mc-trip .mc-log small {color:#f0e1ba}
+.mc-trip .mc-stop span {background:#aa7853;border-color:#efd6a2;box-shadow:0 2px #75573e,0 3px 5px #14293688}
+.mc-trip .mc-stop.used span {background:#4c7167;border-color:#b8c8af}
+.night-windows {filter:drop-shadow(0 0 2px #ffaf44)}
+.mc-trip .mc-stop .mc-building {filter:drop-shadow(0 0 3px #ffd79669)}
+.challenge-page .mc-banner {background:radial-gradient(ellipse at 80% 140%,#647c68 0 40%,transparent 41%),linear-gradient(115deg,#203e4f,#405e62 70%,#2e495b);border-color:#748b82;color:#fff3cb}
+.challenge-page .mc-banner-copy small {color:#d6cfaa}
+.challenge-page .mc-banner-copy b {background:#ead3a1;color:#2c4346}
+.challenge-page .mc-banner-art:before {background:#f6dca0;width:31px;height:31px;box-shadow:0 0 14px #e8d78c77}
+.challenge-page.mc-calendar-page {background-color:#233e52;background-image:radial-gradient(ellipse at 6px -1px,transparent 5px,#77959c55 5.6px,transparent 7px)}
+.mc-trip .night-case {width:208px;height:179px;padding:7px 11px;display:grid;grid-template-rows:21px 81px 17px 32px;align-content:center;justify-content:stretch;align-items:center;gap:3px;text-align:center}
+.mc-trip .night-case-title {font-size:13px;line-height:17px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:0 17px}
+.mc-trip .night-stage {width:100%;height:81px;position:relative;isolation:isolate;display:grid;place-items:end center;border-radius:7px;background:#263239;overflow:hidden}
+.mc-trip .night-light {position:absolute;inset:0;background:radial-gradient(ellipse at 50% 110%,#a6885e 0,#5e574b 50%,#313e43 90%);display:grid;place-items:end center}
+.mc-trip .night-light::before {content:'';position:absolute;inset:0 14%;background:linear-gradient(#ffc96d88,#f8df9b22);clip-path:polygon(46% 7%,54% 7%,99% 100%,0 100%)}
+.mc-trip .night-light i {position:absolute;top:0;left:50%;transform:translateX(-50%);width:22px;height:8px;background:#64574a;border-radius:0 0 6px 6px;border-bottom:2px solid #ffde94;box-shadow:0 3px 8px #ffdc8b66}
+.mc-trip .night-object {width:95px;height:65px;z-index:1;margin-bottom:3px;stroke:#524a43;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none;filter:drop-shadow(0 3px 2px #26282966)}
+.night-object .clay {fill:#d5a378}
+.night-object .glaze {fill:#abd2c0}
+.night-object .cloth {fill:#e9c38c}
+.night-ink {fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
+.mc-trip .night-caption {font-size:13px;color:#4a4136}
+.mc-trip .night-caption small {font-size:10px;margin-left:6px;color:#776b58}
+.mc-trip .night-case .mc-confirm {-webkit-tap-highlight-color:transparent;justify-self:center;margin:0;min-height:32px}
+.challenge-page .mc-seal text {font-size:8px}
+.mc-trip .night-case .mc-visit-note {margin:0}
+
+/* 集章册占满手机画面。左边是装订线，中央邮票只承载当夜这一枚印迹。 */
+.challenge-page.night-album-page {padding:44px 9px max(12px,env(safe-area-inset-bottom));height:100%;min-height:0;overflow:auto;background:repeating-linear-gradient(40deg,#203e41 0 2px,#254546 2px 4px);color:#443e30}
+.night-album-page .night-spread {position:relative;display:flex;flex-direction:column;min-height:100%;overflow:hidden;padding:20px 18px 16px 26px;transform-origin:4px center;border-radius:3px 12px 12px 3px;border:1px solid #b89c72;box-shadow:3px 2px #d8caa5,5px 3px #a3906a;background:linear-gradient(90deg,#baaa86 0,#ece0bd 5px,#d5c5a3 9px,#fbf2d8 19px,#fff8e4 85%,#f4e9cb)}
+.night-album-page .night-spread::before {content:'';position:absolute;inset:12px auto 12px 7px;border-left:2px dashed #9a865f}
+.night-album-page .night-running-head,.night-album-page .night-folio {display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#6a6551}
+.night-album-page .night-running-head {border-bottom:1px solid #bbad8a;padding-bottom:12px}
+.night-album-page .night-running-head time,.night-album-page .night-folio b {font:12px Georgia,serif;letter-spacing:.1em}
+.night-album-page .night-index {display:flex;align-items:baseline;gap:8px;margin:clamp(14px,3vh,28px) 0 0}
+.night-album-page .night-index b {font:600 26px Georgia,"Songti SC",serif}
+.night-album-page .night-index span {font:14px Georgia,serif;color:#8b8168}
+.night-album-page .night-impression {flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px 0}
+.night-album-page .night-postage {padding:10px;background:#f6ecd0;border:1px dashed #bba887;transform:rotate(-2deg);box-shadow:2px 3px 0 #a5936c30}
+.night-album-page .night-print-bed {width:clamp(148px,24vh,202px);aspect-ratio:1;position:relative;display:grid;place-items:center;border:1px solid #c8bc9b;background:radial-gradient(ellipse,#fff7df,#f7edd1)}
+.night-album-page .night-print-bed .mc-seal,.night-album-page .mc-stamp-tool {position:absolute;width:90%;height:90%;inset:0;margin:auto;color:#994d39;transform-origin:center}
+.night-album-page.inking .night-print-bed .mc-seal,.night-album-page .mc-stamp-tool {opacity:0}
+.night-album-page .night-impression h2 {margin:16px 0 0;font:600 23px Georgia,"Songti SC",serif}
+.night-album-page .night-impression p {margin:3px 0 0;font-size:12px;color:#6e6552}
+.night-album-page .night-archive {border-top:1px dashed #bba887;padding:12px 0}
+.night-album-page .night-archive h3 {margin:0;color:#67604c;font-size:12px}
+.night-album-page .night-archive ul {list-style:none;display:flex;gap:12px;margin:6px 0 0;padding:0}
+.night-album-page .night-archive li {display:grid;justify-items:center;gap:2px;min-width:0;flex:1;color:#685f50;font-size:11px}
+.night-album-page .night-archive .mc-seal {width:clamp(42px,7vh,63px);color:#657c6f}
+.night-album-page .night-archive li:nth-child(2) .mc-seal {color:#936d58;transform:rotate(6deg)}
+.night-album-page .night-archive p {font-size:12px;color:#786f5a}
+.night-album-page .night-folio {border-top:1px solid #bbad8a;padding-top:8px;color:#41665b}
+
+.player .player-title{column-gap:12px}
+.player .player-track-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.player .player-quick-actions{display:flex;align-items:center;gap:4px}
+.player .player-quick-actions button,.player .player-transport button:not(.big-play){display:grid;justify-items:center;align-content:center;gap:5px;min-width:44px;min-height:48px;font-size:12px;color:#e1e5f6;white-space:nowrap}
+.player .player-quick-actions .icon,.player .player-transport button:not(.big-play) .icon{width:23px;height:23px}
+.player .player-quick-actions button[aria-pressed=true]{color:#aebaff}
+.player .player-transport{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.player .player-transport button:first-child{justify-self:start}
+.player .player-transport button:nth-child(3){justify-self:end}

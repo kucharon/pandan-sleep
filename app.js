@@ -1,6 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s),app=$('#app'),modal=$('#modal');
 const paths={list:'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3" cy="6" r=".7"/><circle cx="3" cy="12" r=".7"/><circle cx="3" cy="18" r=".7"/>',search:'<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',back:'<path d="m15 4-8 8 8 8"/>',chevron:'<path d="m9 5 7 7-7 7"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',heart:'<path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0L12 6l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.3a5.5 5.5 0 0 0 0-7.8Z"/>',history:'<path d="M3.3 9a9 9 0 1 1-.1 6M3 3v6h6m3-3v6l4 2"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.5 10.5 7-4m-7 7 7 4"/>',music:'<path d="M10 17V3h8v5h-6v9"/><ellipse cx="7" cy="18" rx="4" ry="3"/>',home:'<path d="m3 10 2 10q.2 2 2 2h10q2 0 2-2l2-10q.2-2-2-3l-5-4q-2-1-4 0L5 7q-2 1-2 3Z"/><path d="M9 18h6" stroke="#030815"/>',bars:'<path d="M3 21h18M5 18V9h3v9m3 0V3h3v15m3 0v-5h3v5"/>',user:'<circle cx="12" cy="12" r="9"/><path d="M8 8v2m8-2v2" stroke="#030815"/>',play:'<path d="m8 4 13 8L8 20Z"/>',pause:'<path d="M8 5v14M16 5v14" stroke-width="5"/>',prev:'<path d="M6 4v16m14-16L7 12l13 8Z"/>',next:'<path d="M18 4v16M4 4l13 8L4 20Z"/>',sliders:'<path d="M3 6h11m4 0h3M3 12h4m4 0h10M3 18h13m4 0h1M14 3v6M7 9v6m9 0v6"/>',moon:'<path d="M11 3a9.5 9.5 0 1 0 10 13A8 8 0 0 1 11 3Z"/><path d="M17 3h5l-5 5h5"/>',copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V3H3v13h5"/>',check:'<path d="m5 12 4 4L19 6"/>'};
+paths.scene='<path d="m2 11 9-9 10 10M5 10v10h6m2-5h9l-3-3m2 6h-9l3 3"/>';
 paths.refresh='<path d="M20 8a8 8 0 0 0-14-3L3 8m0-5v5h5M4 16a8 8 0 0 0 14 3l3-3m0 5v-5h-5"/>';
 paths.timer='<path d="M7 3h10M7 21h10M8 3v2.7c0 2.4 4 4.2 4 6.3s-4 3.9-4 6.3V21M16 3v2.7c0 2.4-4 4.2-4 6.3s4 3.9 4 6.3V21"/>';
 paths.lock='<rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/><circle cx="12" cy="15" r="1.2"/>';
@@ -48,16 +49,16 @@ function fadeOutLeaving(leaving,duration=180){
   leaving.animate([{opacity:1},{opacity:0}],{duration,easing:'ease-out',fill:'forwards'});
   setTimeout(()=>leaving.remove(),duration+80);
 }
-function transitionPage(update,direction=1){
+function transitionPage(update,direction=1,animate=motionEnabled()){
   document.querySelectorAll('.page-leaving').forEach(el=>el.remove());
   app.querySelectorAll('.page,.audio-content,#library-panel').forEach(el=>el.getAnimations().forEach(animation=>animation.cancel()));
   let leaving=null;
-  if(motionEnabled()&&!S.modal)leaving=clonePageLeaving('.bottom,.float');
+  if(animate&&!S.modal)leaving=clonePageLeaving('.bottom,.float');
   update();
-  if(!motionEnabled())return;
+  if(!animate)return;
   fadeOutLeaving(leaving,180);
   const page=app.querySelector('.page');
-  if(page){
+  if(page && !page.matches('.player')){
     const blocks=[];
     [...page.children].forEach(el=>{
       if(el.matches('.bottom,.float'))return;
@@ -69,7 +70,7 @@ function transitionPage(update,direction=1){
 }
 function clearRecommendation(){clearTimeout(S.recommendTimer);S.recommended=null;S.recommendIndex=0;S.loading=false;}
 function resetRecommendModule(){clearTimeout(S.recommendTimer);clearTimeout(S.stepTimer);S.recommended=null;S.recommendIndex=0;S.loading=false;S.recommendStep='sleep';S.filterType='';S.filterSleep='';S.resultType='';S.resultSleep='';}
-function go(page,extra={}){if(page==='intro'){clearTimeout(S.recommendTimer);S.loading=false}else{resetRecommendModule()}if(S.page==='monitor'&&S.modal==='monitorAudio'&&page!=='monitor')extra={fromMonitor:true,...extra};S.stack.push(snapshot());transitionPage(()=>{Object.assign(S,{page,modal:'',expanded:false},extra);render();app.scrollTop=0})}
+function go(page,extra={}){if(page==='intro'){clearTimeout(S.recommendTimer);S.loading=false}else{resetRecommendModule()}if(S.page==='monitor'&&S.modal==='monitorAudio'&&page!=='monitor')extra={fromMonitor:true,...extra};S.stack.push(snapshot());transitionPage(()=>{Object.assign(S,{page,modal:'',expanded:false},extra);render();app.scrollTop=0},1,page!=='stampAlbum'&&motionEnabled())}
 function back(){if(S.page!=='intro'){resetRecommendModule();clearRecommendation()}else{clearTimeout(S.recommendTimer);S.loading=false}if(S.modal){closeModal();return}if(S.page==='brainIntro'&&motionEnabled()){const prev=S.stack[S.stack.length-1];if(prev&&prev.page==='audio'&&prev.tab==='深睡眠脑波'){closeBrainH5();return}}let f=S.stack.pop();if(f){transitionPage(()=>{Object.assign(S,f);render();app.scrollTop=f.scroll;app.querySelectorAll('.rail,.tabs,.chips').forEach((x,i)=>x.scrollLeft=f.rails[i]||0);if($('.sheet.full'))$('.sheet.full').scrollTop=f.sheetScroll},-1)}else go('home')}
 function animateContent(element,direction=1,distance=14,duration=360){
   if(!element||!motionEnabled())return;
@@ -207,7 +208,7 @@ const museumStops = [
   ['tepapa','新西兰国家博物馆','惠灵顿',174.78,-41.29,'M3 32V22l18-5V9l24 4v6l25-8 7 21ZM23 14l17 3m7 6 19-6M10 25l9-3']
 ].map(([id,name,city,lon,lat,building]) => ({id,name,city,lon,lat,building}));
 const museumById = new Map(museumStops.map(m => [m.id,m]));
-const passportKey = 'museum-passport-v1';
+const passportKey = 'museum-night-passport-v1';
 const oneDay = 86400000;
 const clockFormat = new Intl.DateTimeFormat('en-GB',{
   timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
@@ -245,11 +246,67 @@ function passportStatus(book, now = Date.now()) {
     number:Math.min(21,Math.max(1,day-book.start+1))};
 }
 
+// 每馆一件原创睡眠主题意象，非馆藏目录。
+const signatureObjects = {
+  shanghai:{name:'瓷枕',art:`<path class="clay" d="M10 32q16 7 30 5t32-10l-4 15q-14 9-34 10L13 46Z"/>
+    <path class="glaze" d="m8 29 13-9q11 7 27 5t20-8l7 8q-11 13-36 15-19 0-31-7Z"/>
+    <path d="M20 28q16 9 40-1M19 42q9 4 18 4m8-3q4-6 9-5-2 6-9 5Zm11-5q4-6 8-5-1 5-8 5Z"/>`},
+  seoul:{name:'摇篮',art:`<path class="clay" d="M8 27q26 8 57-1l-4 14q-22 10-46 1Z"/>
+    <path class="cloth" d="M44 28q0-18 13-19 12 1 15 14l-7 5Z"/>
+    <path d="M50 26q1-12 7-16m0 15q2-8 1-14M17 34l6 6 6-4 6 4 6-5 5 3 7-6m-31 11-2 5m32-6 3 5"/>
+    <path class="glaze" d="M8 45q28 13 63-4l1 4Q38 62 7 49Z"/>`},
+  louvre:{name:'床帐',art:`<path class="clay" d="M10 39h60v6H10Zm1 6h5v7h-5Zm52 0h5v7h-5Z"/>
+    <path class="glaze" d="m11 16 31-8 28 8-30 7Z"/>
+    <path class="cloth" d="m11 16 28 7q-3 9-19 12l3 5H11Zm59 0-30 7q4 9 21 12l-4 5h13Z"/>
+    <path d="M16 22v11m8-10-5 8m44-10 2 9m-9-5 6 7M25 38q14-5 31-1"/>`}
+};
+const objectByMuseum = new Map(Object.entries(signatureObjects));
+[
+  // 主体、辅色面和雕纹分别上色；邮戳复用相同路径，只保留轮廓。
+  ['palace','六角宫灯','M18 17l9-6h28l9 6-5 24H23Z','M17 17h48l-7-7H25Zm7 24h34l-5 5H29Z','M32 18l2 21m15-21-2 21M34 10q7-15 14 0m-8 36v8m4-8v8'],
+  ['suzhou','合欢绣香囊','M28 19q-17 10-11 21 7 13 25 9 17 4 24-11 3-11-14-19Z','M26 12q15 5 29 0l-5 9H31Z','M28 22q14 5 25-1m-12 5v15m0-6q-9-10-15-4 7 6 15 4Zm1 2q4-12 13-10-2 9-13 10Zm-6 12-3 7m9-7 1 7'],
+  ['tokyo','叠放的敷布团','M8 33l43-18 23 9v14L30 55 8 46Z','M8 30l43-18 23 9-44 20Z','M12 36l18 8 39-15M13 41l17 9 38-15M23 25l22 9m-9-15 23 9'],
+  ['kyoto','枕边折扇','M41 51 7 26q6-14 20-18 25-9 48 10Z','M40 49 12 27l4-5 27 25Z','M41 49 22 15m19 34L35 9m6 40 9-41m-9 41 23-36m-25 38 5 1'],
+  ['taipei','卧猫瓷摆件','M11 39q-1-15 16-20 11-4 25 4l4-11 6 7 8-5 2 14q4 10-9 14-12 9-37 7Z','M14 32q-9 17 14 15 15-1 16-7-9 5-20 3-6-1-5-5Z','M55 28q2 3 5 1m4-2q2 2 4 0m-7 5 2 1 2-2M27 26l4 3m6-5 4 3'],
+  ['artsci','月相投影灯','M22 38q-11-19 3-28 19-13 34 3 9 10 2 24Z','M22 38h39l4 11H18Zm5 11h29v3H27Z','M45 11q-11 12 3 17-15 3-17-8 0-7 6-10M53 16l2 2m-28 9 2 1m17 4 2 1'],
+  ['doha','镂花熏炉','M20 26h42l-6 15-11 4v4h9v4H28v-4h9v-4l-11-4Z','M18 26q2-5 7-6 2-11 15-14 13 3 16 14 6 1 8 6Z','M31 19l3-4 3 4-3 3Zm12-3 3-4 3 4-3 3ZM28 31h26m-22 6h18'],
+  ['orsay','卧房座钟','M14 45h54l-3 7H17Zm7-1V24q0-14 15-16l5-4 5 4q15 2 15 16v20Z','M28 26a13 13 0 1 0 26 0 13 13 0 1 0-26 0Z','M41 15v3m9 8h-3m-6 9v-3m-9-6h3m6-6v7l-6 3'],
+  ['pompidou','折页睡前绘本','M6 18l16-6 18 7 18-9 18 7v30l-18-7-18 9-18-7-16 5Z','M22 12l18 7v30l-18-7Zm36-2 18 7v30l-18-7Z','M12 34q4-13 7-7m7 3 9 4m10-1 9-8m8-3 8 3m-8 5 8 3'],
+  ['british','睡鼠烛台','M9 39q14-13 33-6 17-2 22-8 8 14-13 21-22 7-42-2Z','M27 33V17l7-2 6 2v17Zm1-21q-1-5 6-11 5 9 1 12Z','M18 41q18 7 37-1m4-9q1-8 7-8 8 0 5 8-3 6-11 6'],
+  ['tate','帆布吊床','M8 12q32 27 66 0-7 27-29 32Q22 45 8 12Z','M13 17q29 20 55 2-8 14-24 18-20 1-31-20Z','M6 7l3 6m65 0 3-7M19 23l17 15m-6-10 14 10m-1-10 10 7m2-10 6 5'],
+  ['rijks','睡帽','M10 41q7-28 24-31 19-4 26 14l9 7-7 5-12-9-3 18Z','M8 40q22-1 42 3l-2 9q-19-5-41-2Zm54-4a5 5 0 1 0 10 0 5 5 0 1 0-10 0Z','M19 34q6-14 14-17m4 1q9 1 13 7m-35 21 3-2m8 2 3-2'],
+  ['guggenbil','波纹眼罩','M7 22q9-8 23-4 10 3 22 0 17-4 23 6l-5 11q-8 10-19 3l-8-6-8 6q-13 8-22-3Z','M7 22 1 26l3 7 7-2Zm67 1 6 3-2 7-7-2Z','M17 25q8 8 16 0m17 0q8 7 16-1'],
+  ['prado','暮色床帷挂毯','M17 13h48v30l-6 6-7-5-11 8-11-8-7 5-6-6Z','M12 9h58v5H12Z','M23 34l10-11 9 9 8-12 10 10M23 38h37m-6-20a3 3 0 1 1-6 0 3 3 0 1 1 6 0'],
+  ['vatican','晚祷手铃','M18 39q9-4 10-14 1-10 10-12h6q10 3 10 13 1 10 10 13v4H18Z','M36 12V9a5 5 0 1 1 10 0v4Zm0 32h10q-1 9-5 9t-5-9Z','M24 37q15 3 34 0m-26-9q0-7 5-10'],
+  ['uffizi','摇篮曲手稿','M17 12l39-6q10-2 11 5l-1 32-40 8q-11 2-11-5l4-26q-9 2-9-4 0-4 7-4Z','M20 43l39-7q-2 8 6 8l-39 8q-8-1-6-9Z','M26 23l29-5m-29 9 29-5m-29 10 29-6m-19 4V16l10-2v12m-10 4q-6 4-7 0 1-4 7-3m10-1q-5 4-6 0 0-3 6-3'],
+  ['hermitage','玻璃床头油灯','M31 32q-12-7-4-17l7-8-2-4h17l-2 5 6 8q7 10-3 16Z','M29 33h23v6l-6 3v5h10l3 5H23l3-5h10v-5l-7-3Z','M35 31q-5-8 6-17 0 6 5 9 2 6-5 8m-9 6h18'],
+  ['acropolis','双耳净手壶','M33 9h16l-2 8q19 8 12 23-4 8-13 9v4H34v-4q-13-4-15-14-2-11 15-18Z','M23 22q-16-12-14 1 1 10 11 14v-5q-8-6-7-10 1-6 8 4Zm32-1q15-11 16 1 0 9-11 14v-5q8-5 7-10-2-4-9 4Z','M27 29q14 4 27 0m-27 5q14 4 26 0'],
+  ['met','绗缝星被','M6 19 47 8l28 26-43 18Z','M15 22l29-8 20 18-31 12Z','M29 19l20 18m-25-7 30-9m-28 8 7-2 3-7 4 6 7 1-5 5 1 6-6-4-7 1Z'],
+  ['guggenny','螺旋白噪音盒','M14 21q1-11 28-12 24 0 27 11l-2 21q-2 10-26 11-25-2-27-12Z','M15 21q0-11 26-12 27 0 28 11-1 11-27 12-26 0-27-11Z','M23 21q0-7 19-7 17 0 18 6-1 6-17 6-13 0-13-4 0-3 12-3m-17 18 33-1m-31 6 29-1'],
+  ['getty','床边沙漏','M22 12h39q-1 9-15 18 14 8 15 19H22q2-12 15-19-13-7-15-18Z','M18 7h47v6H18Zm0 41h47v6H18Z','M28 17h26q-8 7-13 10-5-4-13-10Zm2 29 11-8 12 8Zm11-17v5'],
+  ['rom','掌心八音盒','M12 29l39-8 18 8v15l-40 9-17-10Z','M12 29l2-14 36-8 1 14-37 10Zm17 7 40-7v15l-40 9Z','M35 32l11-3m-4-1v-8l9-2v7m9 10v5l7 2 5-2m-54-18 26-5'],
+  ['anthro','织带吊篮','M13 30q28 7 56-1-2 16-25 20-24 1-31-19Z','M13 30q24 0 28-23 5 20 28 22l-1 4q-24-2-27-15-8 14-27 16Z','M20 35l9 9m1-8 10 11m1-11 9 9m1-11 8 6M40 6q-4-6 2-5 5 1 0 6'],
+  ['masp','夜读书架','M12 18q15-6 28 1 13-9 31-6l-3 25q-16-1-28 7-14-7-30-3Z','M9 42q16-4 31 3 13-8 29-7v5l-28 8-33-5Z','M40 21v20m-24-18 16 1m-16 6 16 1m15-6 16-5m-16 11 15-5'],
+  ['niteroi','帆形夜灯','M36 8Q14 21 11 37q14-6 25-3Zm5 7v20l24 4Q50 26 41 15Z','M8 40q28 5 59 0l-8 9q-20 5-42-1Z','M38 4v39M20 30q4-7 9-12m24 26h7'],
+  ['cairo','弧月头枕','M10 13q30 25 62 0-3 15-23 19l-2 11h12l5 7H18l5-7h12l-2-11Q14 28 10 13Z','M35 32h13l-2 10H36Z','M15 19q27 22 52 0M23 47h36'],
+  ['zeitz','编织睡席','M12 39 52 12l19 10-37 29Z','M8 37l10-7 21 11-9 10q-10 7-18-1-8-7-4-13Z','M13 39q8-4 13 3 3 7-4 7-7 0-7-6m16-15 23 10m-15-16 23 10m-28 7 25-20'],
+  ['ngv','月影床头屏','M9 17l20-7 22 9 21-8v33l-21 8-22-10-20 6Z','M29 10l22 9v33l-22-10Z','M15 32q7-12 10-9m12 9 5-7 5 12m11-13q-5 10 5 10-12 3-10-6'],
+  ['tepapa','贝壳风铃','M15 12q26-12 52 0l-4 4q-22-9-44 0Z','M15 35q0-10 8-11 8 2 7 11l-8 6Zm22 8q-1-10 8-12 9 2 7 12l-7 7Zm20-12q0-9 6-11 7 1 8 9l-7 7Z','M22 15v10m23-12v18m18-16v5m-44 9 3 6 4-7m16 8 3 7 3-8'],
+].forEach(([id,name,body,trim,lines])=>{
+  objectByMuseum.set(id,{name,art:`<path class="clay" d="${body}"/><path class="glaze" d="${trim}"/><path d="${lines}"/>`});
+});
+function exhibitDrawing(m) {
+  return `<svg viewBox="0 0 82 60" class="night-object" aria-hidden="true">${objectByMuseum.get(m.id).art}</svg>`;
+}
 function museumSeal(m) {
-  return `<svg class="mc-seal" viewBox="0 0 100 100" aria-hidden="true">
-    <circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="41" stroke-dasharray="1 3"/>
-    <path d="${m.building}" transform="translate(10 23)"/>
-    <path d="M32 63h36"/><text x="50" y="77">${m.city}</text></svg>`;
+  const item=objectByMuseum.get(m.id);
+  const arc='seal-'+m.id;
+  return `<svg class="mc-seal" viewBox="0 0 100 100" role="img" aria-label="${m.name} · ${item.name}邮戳">
+    <circle cx="50" cy="50" r="47"/><circle cx="50" cy="50" r="43" stroke-dasharray="1 3"/>
+    <defs><path id="${arc}" d="M16 50a34 34 0 0 1 68 0"/></defs>
+    <text><textPath href="#${arc}" startOffset="50%">${m.name}</textPath></text>
+    <g class="night-ink" transform="translate(19 27) scale(.76)">${item.art}</g>
+    <text x="50" y="82">${item.name}</text></svg>`;
 }
 
 // 游览图上的站位为触控做过错位，同城场馆也有独立的站点。
@@ -299,7 +356,8 @@ function cartoonMuseum(m) {
       <path d="${m.building}" fill="none"/>`;
   }
   return `<svg class="mc-building" viewBox="-5 -4 92 52" aria-hidden="true"><ellipse cx="42" cy="38" rx="34" ry="4" fill="#433a32" opacity=".15"/>
-    <g stroke="#594e4c" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${facade}</g></svg>`;
+    <g stroke="#594e4c" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${facade}</g><g class="night-windows" fill="#ffe4a2">
+    <path d="M26 23h4v5h-4zm8 1h4v5h-4zm9 0h4v5h-4zm9-1h4v5h-4z"/></g></svg>`;
 }
 
 // 连续画布上的原创旅行棋盘，海岸、山脉和航线共用同一坐标系。
@@ -318,18 +376,20 @@ function boardTerrain() {
   const mts=[[217,266],[431,578],[444,627],[819,277],[1088,301],[1138,294],[1190,288],[902,519],[1372,590]];
   const scatter=(points,id)=>points.map(([x,y])=>`<use href="#mc-${id}" x="${x}" y="${y}"/>`).join('');
   return `<defs>
-    <pattern id="mc-water" width="74" height="48" patternUnits="userSpaceOnUse"><path d="M4 24q5 3 10 0t10 0m24-17q4 2 8 0" fill="none" stroke="#c0ede1" stroke-width="1.7" opacity=".65"/></pattern>
-    <pattern id="mc-meadow" width="43" height="35" patternUnits="userSpaceOnUse"><path d="m7 13 3 2 3-4m19 17 3 1" fill="none" stroke="#87b789" stroke-width="1.4" opacity=".7"/></pattern>
+    <pattern id="night-reflections" width="151" height="113" patternUnits="userSpaceOnUse"><path d="m27 20 .8 3.1 3 .8-3 .8-.8 3-.8-3-3-.8 3-.8Z" fill="#ffdda3" opacity=".58"/><circle cx="114" cy="79" r="1" fill="#c2d3c7" opacity=".6"/></pattern>
+    <pattern id="mc-water" width="74" height="48" patternUnits="userSpaceOnUse"><path d="M4 24q5 3 10 0t10 0m24-17q4 2 8 0" fill="none" stroke="#537584" stroke-width="1.7" opacity=".65"/></pattern>
+    <pattern id="mc-meadow" width="43" height="35" patternUnits="userSpaceOnUse"><path d="m7 13 3 2 3-4m19 17 3 1" fill="none" stroke="#819684" stroke-width="1.4" opacity=".7"/></pattern>
     <path id="mc-shore" d="${islands}"/>
-    <g id="mc-forest"><ellipse cx="12" cy="5" rx="19" ry="4" fill="#8fb587"/><path fill="#6b9d77" d="m-5 1 7-20L10 1Zm18 2 9-27 9 27Z"/><path fill="#4e896f" d="M2 1v-20l8 20Zm20 2v-27l9 27Z"/><path stroke="#856f55" stroke-width="2" d="M2 0v5m20-3v4"/></g>
-    <g id="mc-mts"><path fill="#9fb59b" d="m-25 5 18-31L3-10l15-28L44 5Z"/><path fill="#789b8b" d="M18-38 44 5H16l8-13ZM-7-26 8 0H1Z"/><path fill="#fbf1d2" d="m-15-13 8-13 7 12-7-4-3 5Zm23-7 10-18 12 19-10-5-4 5-4-4Z"/></g>
-    <g id="mc-boat"><ellipse cy="7" rx="17" ry="3" fill="#76b5bd"/><path fill="#a56b52" d="M-18 1h37l-7 7h-23Z"/><path fill="#fff3cc" d="M-2-27V0h-14Zm4 5L16 0H2Z"/></g>
-    </defs><rect y="-240" width="1680" height="1280" fill="#9fd8d9"/><rect y="-240" width="1680" height="1280" fill="url(#mc-water)"/>
-    <use href="#mc-shore" stroke="#c7eee4" stroke-width="15" fill="#c7eee4"/><use href="#mc-shore" y="5" stroke="#99b499" stroke-width="4" fill="#9eb590"/>
-    <use href="#mc-shore" stroke="#f7e6b8" stroke-width="6" fill="#c4dbaa" stroke-linejoin="round"/><use href="#mc-shore" fill="url(#mc-meadow)"/>
-    <g fill="none" stroke-linecap="round"><path d="M1108 254q26 17 35 9t36 7 36-3 48 18 33 7" stroke="#b6c294" stroke-width="7"/><path d="M1108 251q26 17 35 9t36 7 36-3 48 18 33 7" stroke="#ebd4a4" stroke-width="4"/>
-    <path d="M1174 312q25 12 34 9t22 5 32 6 39 13" stroke="#8dc7c5" stroke-width="4"/></g>
-    <g transform="translate(1403 370) rotate(-12)"><ellipse cx="4" cy="18" rx="26" ry="4" fill="#89c4c5"/><path d="m-25 0 15-1 9-16 7 1-5 15 16 1 7-6 4 1-4 11-22 1-13 13-5-1 7-14-12-1Z" fill="#fff1c6" stroke="#9a8f71" stroke-width="1.8"/><path d="m14 1 8-7 4 1-3 7Z" fill="#d47e61"/></g>
+    <g id="mc-forest"><ellipse cx="12" cy="5" rx="19" ry="4" fill="#435f58"/><path fill="#6d8872" d="m-5 1 7-20L10 1Zm18 2 9-27 9 27Z"/><path fill="#3f6659" d="M2 1v-20l8 20Zm20 2v-27l9 27Z"/><path stroke="#856f55" stroke-width="2" d="M2 0v5m20-3v4"/></g>
+    <g id="mc-mts"><path fill="#758375" d="m-25 5 18-31L3-10l15-28L44 5Z"/><path fill="#516b64" d="M18-38 44 5H16l8-13ZM-7-26 8 0H1Z"/><path fill="#a5ac91" d="m-15-13 8-13 7 12-7-4-3 5Zm23-7 10-18 12 19-10-5-4 5-4-4Z"/></g>
+    <g id="mc-boat"><ellipse cy="7" rx="17" ry="3" fill="#416572"/><path fill="#a56b52" d="M-18 1h37l-7 7h-23Z"/><path fill="#fff3cc" d="M-2-27V0h-14Zm4 5L16 0H2Z"/></g>
+    </defs><rect y="-240" width="1680" height="1280" fill="#233e52"/><rect y="-240" width="1680" height="1280" fill="url(#mc-water)"/>
+    <rect x="0" y="-240" width="1680" height="1280" fill="url(#night-reflections)"/>
+    <use href="#mc-shore" stroke="#385765" stroke-width="15" fill="#385765"/><use href="#mc-shore" y="5" stroke="#3e5756" stroke-width="4" fill="#405857"/>
+    <use href="#mc-shore" stroke="#708477" stroke-width="6" fill="#536e62" stroke-linejoin="round"/><use href="#mc-shore" fill="url(#mc-meadow)"/>
+    <g fill="none" stroke-linecap="round"><path d="M1108 254q26 17 35 9t36 7 36-3 48 18 33 7" stroke="#577468" stroke-width="7"/><path d="M1108 251q26 17 35 9t36 7 36-3 48 18 33 7" stroke="#9d9c78" stroke-width="4"/>
+    <path d="M1174 312q25 12 34 9t22 5 32 6 39 13" stroke="#668c8b" stroke-width="4"/></g>
+    <g transform="translate(1403 370) rotate(-12)"><ellipse cx="4" cy="18" rx="26" ry="4" fill="#375e6a"/><path d="m-25 0 15-1 9-16 7 1-5 15 16 1 7-6 4 1-4 11-22 1-13 13-5-1 7-14-12-1Z" fill="#fff1c6" stroke="#9a8f71" stroke-width="1.8"/><path d="m14 1 8-7 4 1-3 7Z" fill="#d47e61"/></g>
     ${scatter(trees,'forest')}${scatter(mts,'mts')}${scatter([[567,358],[998,559],[1426,452],[319,528]],'boat')}
     <g class="mc-sea-names"><text x="550" y="426">大 西 洋</text><text x="1112" y="557">印 度 洋</text><text x="1474" y="397">太 平 洋</text></g>
     <g class="mc-trails"><path d="M217 346Q272 211 377 255T450 290Q530 167 693 219M295 428Q381 485 491 561T550 550M697 409Q663 311 682 273T767 213Q805 234 852 342T922 389M922 456Q846 536 887 648M925 206Q1096 178 1254 264T1340 253Q1411 221 1444 277M1254 264Q1191 291 1234 332T1300 341Q1339 367 1318 407T1203 493Q1283 558 1387 630T1528 664"/></g>`;
@@ -347,10 +407,14 @@ function boardPopup(m,book) {
   const st=passportStatus(book);
   const locked=used || st.done || st.today || st.failed;
   const label=used?'已收集邮戳':st.done?'挑战已完成':st.failed?'挑战已结束':st.today?'今晚已打卡':'打卡并开始监测';
-  return boardMarker(x,y,`<foreignObject x="-97" y="-221" width="194" height="166">
-    <div xmlns="http://www.w3.org/1999/xhtml" class="mc-pop" role="group" aria-label="${m.name}">
-    ${B('mcClosePoint',icon('close'),'mc-pop-close','aria-label="收起场馆"')}<div class="mc-pop-art">${cartoonMuseum(m)}</div>
-    <small>${m.city}</small><strong>${m.name}</strong>${S.tab==='未报名'?'<small class="mc-visit-note">报名后可在这里集章</small>':B('mcStamp',label,'mc-confirm',locked?'disabled':'')}</div></foreignObject>`);
+  const item=objectByMuseum.get(m.id);
+  return boardMarker(x,y,`<foreignObject x="-111" y="-246" width="222" height="193">
+    <div xmlns="http://www.w3.org/1999/xhtml" class="mc-pop night-case" role="group" aria-label="${m.name}">
+    ${B('mcClosePoint',icon('close'),'mc-pop-close','aria-label="收起展柜"')}
+    <strong class="night-case-title">${m.name}</strong>
+    <div class="night-stage"><div class="night-light" aria-hidden="true"><i></i></div>${exhibitDrawing(m)}</div>
+    <div class="night-caption"><b>${item.name}</b><small>睡眠主题展品 · 示意</small></div>
+    ${S.tab==='未报名'?'<small class="mc-visit-note">报名后可为展品熄灯集章</small>':B('mcStamp',label,'mc-confirm',locked?'disabled':'')}</div></foreignObject>`);
 }
 
 function museumMap(book) {
@@ -396,7 +460,7 @@ function challenge() {
   return `<article class="page challenge-page">${header('挑战赛',true)}
     <div class="mc-lobby-controls">${B('mcReset','重置演示','mc-map-btn')}</div>
     ${chips(['未报名','正在参加'],S.tab,'mcTab')}
-    ${B('mcOpenTrip',`<span class="mc-banner-copy"><small>博物馆集章之旅</small><strong>21 天早睡挑战</strong>
+    ${B('mcOpenTrip',`<span class="mc-banner-copy"><small>晚安博物馆</small><strong>21 天早睡挑战</strong>
       <span>${joined?`已收集 ${st.count} / 21 枚邮戳`:'连续打卡 21 天可返 ¥98'}</span>
       <b>${joined?'进入活动':'查看活动'} ›</b></span>
       <span aria-hidden="true" class="mc-banner-art">${cartoonMuseum(museumById.get('palace'))}</span>`,'mc-banner')}
@@ -421,9 +485,9 @@ function museumTrip() {
       ${B('mcReset','重置演示','mc-map-btn')}</div>
     ${preview?`<footer class="mc-join-dock">${navRegions}
       <section class="mc-admission" aria-label="挑战报名">
-        <div class="mc-admission-head"><div><small>博物馆集章之旅</small><h2>早睡挑战入场券</h2></div>
+        <div class="mc-admission-head"><div><small>晚安博物馆</small><h2>早睡挑战入场券</h2></div>
         ${museumSeal(museumById.get('palace'))}</div>
-        <p>连续 21 晚集章，完成后联系客服返还 98 元。</p>
+        <p>每晚为一件展品熄灯。连续集章 21 晚，可联系客服返还 98 元。</p>
         ${S.mcRulesOpen?`<ol class="mc-terms"><li>支付 98 元报名，获得一年会员。</li>
           <li>每晚 20:00–23:00 选择一家新馆，启动睡眠监测即算打卡成功。</li>
           <li>连续完成 21 天可联系客服返还报名费；中断则不返还，两种结果都可继续使用剩余会员时长。</li></ol>`:''}
@@ -448,7 +512,7 @@ function challengeCalendar() {
     return `<li class="mc-leaf ${m?'stamped':''}" ${today?'aria-current="date"':''}>
       <div class="mc-dayline"><b>第 ${i+1} 天</b><time datetime="${date}">${today?'今日':date.slice(5).replace('-','/')}</time></div>
       ${m?museumSeal(m):'<span class="mc-empty" aria-hidden="true">☾</span>'}
-      <strong>${m?m.name:label}</strong>${m?`<small>${minutes==null?'睡眠报告待生成':`睡了 ${Math.floor(minutes/60)} 小时 ${minutes%60} 分钟`}</small>`:''}</li>`;
+      <strong>${m?objectByMuseum.get(m.id).name:label}</strong>${m?`<small>${m.name}</small>`:''}${m?`<small>${minutes==null?'睡眠报告待生成':`睡了 ${Math.floor(minutes/60)} 小时 ${minutes%60} 分钟`}</small>`:''}</li>`;
   }).join('');
   return `<article class="page challenge-page mc-calendar-page">${header('集章日历',true)}
     <section class="mc-album"><header class="mc-album-cover">
@@ -486,33 +550,70 @@ function stampTool() {
     </svg>`;
 }
 
-async function revealMuseumStamp(veil) {
-  const paper=veil.querySelector('.mc-paper'), tool=veil.querySelector('.mc-stamp-tool');
-  const print=veil.querySelector('.mc-seal');
-  if (!motionEnabled()) {
-    tool.remove();
-    print.classList.add('printed');
-    await new Promise(resolve=>setTimeout(resolve,850));
-    return;
+function stampAlbum() {
+  const entries=S.passport.entries, entry=entries[entries.length-1];
+  const m=museumById.get(entry.id), item=objectByMuseum.get(entry.id);
+  const date=new Date(entry.day*oneDay).toISOString().slice(0,10).replaceAll('-','.');
+  const recent=entries.slice(-4,-1);
+  return `<article class="page challenge-page night-album-page ${S.museumStampBusy?'inking':''}">
+    <div class="night-spread">
+      <header class="night-running-head"><span>晚安博物馆 · 集章册</span><time>${date}</time></header>
+      <div class="night-index"><b>第 ${entries.length} 夜</b><span>/ 21</span></div>
+      <section class="night-impression" aria-label="今日入册">
+        <div class="night-postage"><div class="night-print-bed">${museumSeal(m)}${S.museumStampBusy?stampTool():''}</div></div>
+        <h2>${item.name}</h2><p>${m.city} · ${m.name}</p>
+      </section>
+      <div class="night-archive"><h3>此前的收藏</h3>
+        ${recent.length?`<ul>${recent.map(e=>`<li>${museumSeal(museumById.get(e.id))}<span>${objectByMuseum.get(e.id).name}</span></li>`).join('')}</ul>`:'<p>从今晚开始，收集你的第一枚晚安邮戳。</p>'}</div>
+      <footer class="night-folio" role="status"><span>${S.museumStampBusy?'正在盖章':'已收入集章册'}</span><b>${String(entries.length).padStart(2,'0')} / 21</b></footer>
+    </div></article>`;
+}
+
+async function revealMuseumStamp(card) {
+  const light=card.querySelector('.night-light'), motion=motionEnabled();
+  // 展柜底色始终为暗色。只衰减展灯和展品的受光，不淡出整张卡片。
+  if (motion) {
+    const dim={duration:800,easing:'ease-in-out',fill:'forwards'};
+    await Promise.all([
+      light.animate([{opacity:1},{opacity:0}],dim).finished,
+      card.querySelector('.night-object').animate([
+        {filter:'brightness(1) drop-shadow(0 3px 2px #26282966)'},
+        {filter:'brightness(.27) drop-shadow(0 3px 2px #26282922)'}
+      ],dim).finished
+    ]);
   }
-  // 空白日历停稳，再让实体章入场。章印此时仍由 CSS 完全隐藏。
-  await paper.animate([{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'none'}],
-    {duration:240,endDelay:300,easing:'ease-out',fill:'both'}).finished;
-  // 仅沿镜头纵深移动；接触纸面时阴影收紧，回收时向镜头放大。
-  const near={transform:'perspective(600px) translateZ(145px)',filter:'drop-shadow(0 8px 9px #59463245)'};
-  const hover={transform:'perspective(600px) translateZ(65px)',filter:'drop-shadow(0 5px 5px #59463248)'};
-  const contact={transform:'perspective(600px) translateZ(0px)',filter:'drop-shadow(0 1px 1px #59463270)'};
-  await tool.animate([{...near,opacity:0},{...hover,opacity:1}],
-    {duration:480,easing:'ease-out',fill:'forwards'}).finished;
-  await tool.animate([hover,contact],
-    {delay:120,duration:230,endDelay:150,easing:'ease-in',fill:'forwards'}).finished;
-  await tool.animate([{...contact,opacity:1},{...hover,opacity:1,offset:.4},{...near,opacity:0}],
-    {duration:440,easing:'ease-out',fill:'forwards'}).finished;
-  tool.remove();
-  await print.animate([{opacity:0},{opacity:1}],
-    {duration:180,endDelay:1020,fill:'forwards'}).finished;
-  await paper.animate([{opacity:1},{opacity:0}],
-    {duration:280,easing:'ease-in',fill:'forwards'}).finished;
+  if (S.page!=='museumTrip') return;
+  go('stampAlbum');
+  app.inert=true;
+  const page=app.querySelector('.night-album-page'), tool=page.querySelector('.mc-stamp-tool');
+  const print=page.querySelector('.night-print-bed .mc-seal');
+  if (motion) {
+    const bed=print.parentElement;
+    const above={transform:'perspective(600px) translateZ(96px)',filter:'drop-shadow(0 7px 7px #684a3547)'};
+    const contact={transform:'perspective(600px) translateZ(0)',filter:'drop-shadow(0 1px 1px #684a3580)'};
+    await page.querySelector('.night-spread').animate([
+      {opacity:.7,transform:'perspective(900px) rotateY(-12deg)'},{opacity:1,transform:'none'}
+    ],{duration:300,endDelay:240,easing:'ease-out'}).finished;
+    // 先举章对准，之后单独压实。避免把接触纸面简化成一个一闪而过的关键帧。
+    await tool.animate([
+      {opacity:0,transform:'perspective(600px) translateZ(138px)'},{opacity:1,...above}
+    ],{duration:420,endDelay:130,easing:'ease-out',fill:'forwards'}).finished;
+    await tool.animate([above,contact],{duration:360,easing:'ease-in',fill:'forwards'}).finished;
+    const pressed={transform:'scale(.983)',boxShadow:'inset 0 0 18px #b29b6950'};
+    const flat={transform:'scale(1)',boxShadow:'inset 0 0 0 transparent'};
+    await bed.animate([flat,pressed],{duration:110,endDelay:440,easing:'ease-out',fill:'forwards'}).finished;
+    // 纸面回弹与抬章同步。墨迹留在原处，不随章柄飞起。
+    await Promise.all([
+      bed.animate([pressed,flat],{duration:210,easing:'ease-out',fill:'forwards'}).finished,
+      tool.animate([{opacity:1,...contact},{opacity:1,...above,offset:.65},
+        {opacity:0,transform:'perspective(600px) translateZ(135px)'}],
+        {duration:540,easing:'ease-in-out',fill:'forwards'}).finished,
+      print.animate([{opacity:0},{opacity:1}],{delay:215,duration:210,fill:'forwards'}).finished
+    ]);
+  }
+  tool.remove(); page.classList.remove('inking');
+  page.querySelector('.night-folio span').textContent='已收入集章册';
+  await new Promise(resolve=>setTimeout(resolve,motion?850:550));
 }
 
 async function stampTonight() {
@@ -533,19 +634,12 @@ async function stampTonight() {
   S.museumStampBusy = true;
   book.entries.push({id:m.id,day:st.day,started,minutes:null});
   save(passportKey,book);
-  const veil = document.createElement('div');
-  veil.className = 'challenge-overlay';
-  veil.setAttribute('role','status');
-  veil.innerHTML = `<div class="mc-paper"><small>打卡成功</small><h2>第 ${st.number} 天</h2>
-    <div class="mc-stamp-field">${museumSeal(m)}${stampTool()}</div>
-    <strong>${m.name}</strong><p>正在进入睡眠监测</p></div>`;
-  $('#phone').append(veil);
-  app.inert = true;
+  app.inert=true;
   try {
-    await revealMuseumStamp(veil);
+    await revealMuseumStamp(app.querySelector('.night-case'));
   } finally {
-    veil.remove(); app.inert = false; S.museumStampBusy = false;
-    if (S.page === 'museumTrip' && S.monitorStart === started) {
+    app.inert=false; S.museumStampBusy=false;
+    if (['stampAlbum','museumTrip'].includes(S.page) && S.monitorStart === started) {
       S.peekId = ''; execute('monitor');
     }
   }
@@ -615,7 +709,12 @@ function intro(){let t=get(S.track);return `<div class="page"><div class="intro-
 function lessonRows(t){return Array.from({length:t.id==='course'?21:7},(_,i)=>`<div class="lesson-row ${S.page==='player'&&S.episode===i?'current':''}"><span class="lesson-index">${String(i+1).padStart(2,'0')}</span><span class="lesson-thumb">${artwork(t.art)}</span><span class="copy"><strong>${lessons[i%7]}</strong><small>${9+i%4*3}分钟</small></span>${B('lesson',icon('play',true),'lesson-play',`data-episode="${i}" data-id="${t.id}" aria-label="播放第${i+1}节"`)}</div>`).join('')}
 const fmt=n=>`${Math.floor(n/60)}:${String(Math.floor(n%60)).padStart(2,'0')}`;
 const fmtElapsed=n=>`${String(Math.floor(n/60)).padStart(2,'0')}:${String(Math.floor(n%60)).padStart(2,'0')}`;
-function player(){let t=get(S.playerTrack);return `<div class="page player"><div class="player-background">${artwork(t.art)}</div><div class="player-shade"></div><header class="toolbar player-toolbar">${B('back','‹','circle','aria-label="返回"')}${B('share','↗','circle','aria-label="分享"')}</header><div class="player-controls"><div class="player-title"><div><h1>${t.series?lessons[S.episode%7]:t.title}</h1>${t.series?`<small>${t.title} · 第${S.episode+1}节</small>`:''}</div>${B('toggle',icon(S.playing?'pause':'play',!S.playing),'big-play','aria-label="播放或暂停"')}</div><div class="player-progress"><span id="elapsed">${fmt(S.position)}</span><input class="progress" id="progress" aria-label="播放进度" type="range" min="0" max="${duration()}" value="${S.position}" style="--progress:${S.position/duration()*100}%"><span>${fmt(duration())}</span></div><div class="player-tools">${B('settings',`${icon('sliders')}<span>播放设置</span>`)}${t.series?B('playlist',`${icon('list')}<span>播放列表(${t.id==='course'?21:7})</span>`):''}${B('favorite',`${icon('heart',S.favs.includes(t.id))}<span>${S.favs.includes(t.id)?'已收藏':'收藏'}</span>`)}${B('monitor',`${icon('moon')}<span>去睡觉</span>`)}</div></div></div>`}
+function playerFavorite(id) {
+  const saved = S.favs.includes(id);
+  return B('favorite', saved ? '♥' : '♡', 'circle',
+    `aria-label="${saved ? '取消收藏' : '收藏'}" aria-pressed="${saved}"`);
+}
+function player(){let t=get(S.playerTrack);return `<div class="page player"><div class="player-background"></div><div class="player-shade"></div><header class="toolbar player-toolbar">${B('back','‹','circle','aria-label="返回"')}<div class="player-actions">${playerFavorite(t.id)}${B('switchScene',icon('scene'),'circle','aria-label="换场景" title="换场景"')}${B('share','↗','circle','aria-label="分享"')}</div></header><div class="player-controls"><div class="player-title"><div><small class="scene-category">${t.type}</small><h1>${t.series?lessons[S.episode%7]:t.title}</h1>${t.series?`<small>${t.title} · 第${S.episode+1}节</small>`:''}</div>${B('toggle',icon(S.playing?'pause':'play',!S.playing),'big-play','aria-label="播放或暂停"')}</div><div class="player-progress"><span id="elapsed">${fmt(S.position)}</span><input class="progress" id="progress" aria-label="播放进度" type="range" min="0" max="${duration()}" value="${S.position}" style="--progress:${S.position/duration()*100}%"><span>${fmt(duration())}</span></div><div class="player-tools">${B('settings',`${icon('sliders')}<span>播放设置</span>`)}${t.series?B('playlist',`${icon('list')}<span>播放列表(${t.id==='course'?21:7})</span>`):''}${B('monitor',`${icon('moon')}<span>去睡觉</span>`)}</div></div></div>`}
 function collectionContent(){
   const favorites=S.page==='favorites',ids=favorites?S.favs:S.history;
   return ids.length?rows(ids.map(get)):`<div class="empty">${favorites?'♡ 暂无收藏<br>点击音频介绍或播放器的爱心收藏':'◷ 暂无播放记录<br>开始播放后，会自动保存在这里'}</div>`;
@@ -898,9 +997,15 @@ function mountStars(){
 }
 function render(){let fn = {
   home, audio, search, intro, player, history:collection, favorites:collection,
-  monitor, brainIntro, challenge, museumTrip, challengeCalendar
+  monitor, brainIntro, challenge, museumTrip, challengeCalendar, stampAlbum
 };
-app.innerHTML=(fn[S.page]||home)();fitRecommendViewport(app);if(S.fromMonitor&&S.page!=='monitor'&&!app.querySelector('[data-a="returnMonitor"]'))app.insertAdjacentHTML('beforeend',B('returnMonitor','☾<br>返回监测','float'));renderModal();app.querySelector('.tabs .active')?.scrollIntoView({block:'nearest',inline:'center'});bindPageInteractions();mountStars()}
+const enteringPlayer = S.page === 'player' && !app.querySelector('.player');
+app.innerHTML=(fn[S.page]||home)();
+const playerPage = app.querySelector('.player');
+$('#scene-notes').hidden = !playerPage;
+if (enteringPlayer) playerPage.classList.add('entering-player');
+PlayerScene.mount(playerPage, () => S.playing, motionEnabled);
+fitRecommendViewport(app);if(S.fromMonitor&&S.page!=='monitor'&&!app.querySelector('[data-a="returnMonitor"]'))app.insertAdjacentHTML('beforeend',B('returnMonitor','☾<br>返回监测','float'));renderModal();app.querySelector('.tabs .active')?.scrollIntoView({block:'nearest',inline:'center'});bindPageInteractions();mountStars()}
 function bindPageInteractions(){bindMuseumBoard();let loop=app.querySelector('.loop');if(loop){let cards=[...loop.children],count=Number(loop.dataset.count),unit=cards[1].offsetLeft-cards[0].offsetLeft,group=unit*count,base=cards[count].offsetLeft-(loop.clientWidth-cards[count].offsetWidth)/2;const update=()=>{let center=loop.scrollLeft+loop.clientWidth/2;let nearest=cards.reduce((a,c)=>Math.abs(c.offsetLeft+c.offsetWidth/2-center)<Math.abs(a.offsetLeft+a.offsetWidth/2-center)?c:a);cards.forEach(c=>c.classList.toggle('current',c===nearest));let dots=$('.latest-dots');if(dots)dots.textContent=Array.from({length:count},(_,i)=>i===cards.indexOf(nearest)%count?'●':'○').join(' ')};loop.scrollLeft=base;update();loop.addEventListener('scroll',()=>{if(loop.scrollLeft<base-group/2)loop.scrollLeft+=group;else if(loop.scrollLeft>base+group/2)loop.scrollLeft-=group;update()})}let searchRail=$('.rank-scroll');if(searchRail)searchRail.addEventListener('scroll',()=>{let i=Math.round(searchRail.scrollLeft/(searchRail.firstElementChild.getBoundingClientRect().width+16));document.querySelectorAll('.rank-dots button').forEach((b,n)=>b.classList.toggle('active',n===i))});let ranks=$('.ranks');if(ranks)ranks.addEventListener('scroll',()=>{$('.dots').textContent=Array.from({length:ranks.children.length},(_,i)=>i===Math.round(ranks.scrollLeft/ranks.clientWidth)?'●':'○').join(' ')});}
 function redraw(){let pos=app.scrollTop,sheet=$('.sheet.full')?.scrollTop||0;render();app.scrollTop=pos;if($('.sheet.full'))$('.sheet.full').scrollTop=sheet}
 function replaceSection(scope,selector,html){
@@ -913,8 +1018,8 @@ function updateRecommender(scope=app){replaceSection(scope,'.private-picks',priv
 function updateEffectSection(scope=app){replaceSection(scope,'.effect-section',effectSection('听你所需'))}
 function duration(){let t=get(S.playerTrack);return t.series?(9+S.episode%4*3)*60:t.duration}
 function record(id){S.history=[id,...S.history.filter(x=>x!==id)].slice(0,40);save('history',S.history)}
-function play(id,episode=0){if(get(id).type==='白噪音'){if(S.playerTrack!==id)S.position=0;S.playerTrack=id;S.playing=true;S.miniNoise=true;S.mode='单曲循环';record(id);renderNoiseBar();return}S.miniNoise=true;let t=get(id),changed=S.playerTrack!==id;if(changed||S.episode!==episode)S.position=0;if(changed)S.mode=t.series?'列表一次':'单曲一次';if(S.position>=duration())S.position=0;S.playerTrack=id;S.episode=episode;S.playing=true;record(id);if(S.page!=='player')go('player');else{S.modal='';render()}}
-function execute(a,e){switch(a){case'clearQuery':S.query='';S.searched=false;render();break;case'rankSlide':{let rail=$('.rank-scroll');rail.scrollTo({left:Number(e.dataset.index)*(rail.firstElementChild.getBoundingClientRect().width+16),behavior:'smooth'});break}case'home':go('home',{fromMonitor:false});break;case'audio':go('audio',{tab:'推荐',fromMonitor:false});break;case'back':back();break;case'tab':switchTab(e.dataset.value);break;case'collectionTab':switchCollectionTab(e.dataset.value);break;case'search':go('search',{query:'',searched:false});break;case'history':go('history');break;case'favorites':go('favorites');break;case'more':openMore(e.dataset.title,e.dataset.ids.split(','));break;case'intro':openAudio(e.dataset.id);break;case'stopNoise':S.playing=false;S.miniNoise=false;renderNoiseBar();break;case'openPlayer':go('player');break;case'storyRefresh':S.storyBatch++;redraw();break;case'play':play(e.dataset.id);break;case'unlock':toast('原型演示：开通会员后即可收听');break;case'lesson':play(e.dataset.id,Number(e.dataset.episode));break;case'toggle':S.playing=!S.playing;if(S.playing){if(S.position>=duration())S.position=0;record(S.playerTrack)}redraw();break;case'favorite':{let id=S.page==='player'?S.playerTrack:S.track;S.favs=S.favs.includes(id)?S.favs.filter(x=>x!==id):[id,...S.favs];save('favorites',S.favs);redraw();break}case'expand':S.expanded=!S.expanded;redraw();break;case'close':closeModal();break;case'h5':if(S.tab==='深睡眠脑波')openBrainH5(e);else{S.modal='h5';renderModal()}break;case'monitorTimer':case'settings':case'playlist':case'alarm':S.modal=a;S.customTimer=false;renderModal();break;case'mode':S.mode=e.dataset.value;renderModal();break;case'timer':if(e.dataset.value==='自定义'){S.customTimer=true;renderModal()}else{setTimer(e.dataset.value==='关闭'?0:Number(e.dataset.value));renderModal()}break;case'filterType':case'filterSleep':S[a]=e.dataset.value;updateRecommender(e.closest('#modal')?modal:app);break;case'sleepChoice':{const scope=e.closest('#modal')?modal:app;clearTimeout(S.stepTimer);S.filterSleep=e.dataset.value;S.filterType='';clearRecommendation();updateRecommender(scope);S.stepTimer=setTimeout(()=>{S.recommendStep='type';if(scope.isConnected)slideRecommendStep(scope,'type',()=>{if(scope.isConnected)updateRecommender(scope)})},260);break;}case'typeChoice':{S.recommendStep='type';S.filterType=e.dataset.value;startRecommendation(e.closest('#modal')?modal:app);break;}case'resetRecommend':{const scope=e.closest('#modal')?modal:app;clearTimeout(S.recommendTimer);clearTimeout(S.stepTimer);const track=scope.querySelector('.recommend-track');const reversing=!!(track&&track.classList.contains('show-type'));S.recommended=null;S.recommendIndex=0;S.loading=false;S.recommendStep='sleep';S.filterType='';S.filterSleep='';S.resultType='';S.resultSleep='';if(reversing){scope.querySelector('.recommender')?.classList.add('recommend-resetting');slideRecommendStep(scope,'sleep',()=>{if(scope.isConnected)updateRecommender(scope)})}else updateRecommender(scope);break;}case'nearTab':S.nearTab=e.dataset.value==='favorites'?'favorites':'recent';updateNear(e.closest('#modal')?modal:app);break;case'effect':S.effect=e.dataset.value;updateEffectSection(e.closest('#modal')?modal:app);break;case'noise':S.noise=e.dataset.value;redraw();break;case'recommend':{const selectedType=S.filterType,selectedSleep=S.filterSleep,scope=e.closest('#modal')?modal:app;clearRecommendation();S.loading=true;updateRecommender(scope);S.recommendTimer=setTimeout(()=>{let pool=tracks.filter(t=>!t.series&&(selectedType==='不限'||t.type===selectedType));let effect={'入睡困难':'快速入睡','睡眠浅':'提升深睡','容易早醒':'陪伴入眠','夜间易醒':'遮蔽杂音','睡前焦虑':'舒缓心绪'}[selectedSleep];pool.sort((a,b)=>Number(b.effect===effect)-Number(a.effect===effect));S.resultType=selectedType;S.resultSleep=selectedSleep;S.recommended=pool.slice(0,3).map(t=>t.id);S.recommendIndex=0;S.loading=false;updateRecommender(scope)},850);break}case'nextRecommendation':if(S.recommended?.length&&!S.loading){const scope=e.closest('#modal')?modal:app;clearTimeout(S.recommendTimer);S.loading=true;updateRecommender(scope);S.recommendTimer=setTimeout(()=>{S.recommendIndex=(S.recommendIndex+1)%S.recommended.length;S.loading=false;updateRecommender(scope)},700)}break;case'pickBySleep':(e.closest('.sheet')||app).querySelector('.effect-section')?.scrollIntoView({behavior:motionEnabled()?'smooth':'auto',block:'start'});break;case'refresh':S.refresh++;redraw();toast('已为你换一组推荐');break;case'keyword':searchFor(e.dataset.value);break;case'deleteHistory':S.searchHistory=S.searchHistory.filter(t=>t!==e.dataset.value);save('search',S.searchHistory);redraw();break;case'clearHistory':S.searchHistory=[];save('search',[]);redraw();break;case'alarmKind':S.alarmTime=$('#alarm-time')?.value||S.alarmTime;S.alarmKind=e.dataset.value;renderModal();break;case'saveAlarm':S.alarmTime=$('#alarm-time')?.value||S.alarmTime;S.modal='';redraw();break;case'monitorPlay':{const id=e.dataset.id;if(id===S.playerTrack)S.playing=!S.playing;else{S.playerTrack=id;S.position=0;S.playing=true;S.mode='单曲一次'}S.miniNoise=true;if(S.playing)record(id);redraw();break}case'monitor':if(S.monitorStart&&S.stack.some(item=>item.page==='monitor'))returnToMonitor();else{if(!S.monitorStart)S.monitorStart=Date.now();go('monitor')}break;case'monitorAudio':S.modal='monitorAudio';renderModal();break;case'monitorCategory':go('audio',{tab:e.dataset.value,fromMonitor:true});break;case'returnMonitor':returnToMonitor();break;case'endMonitor':finishMuseumReport();resetRecommendModule();clearRecommendation();S.monitorIds=[];S.monitorStart=0;S.playing=false;S.miniNoise=false;S.fromMonitor=false;S.stack=[];transitionPage(()=>{S.page='home';S.modal='';render();app.scrollTop=0},-1);toast('监测已结束（原型模拟）');break;case'plans':openMore('专属定制计划',['course','course2']);break;
+function play(id,episode=0){if(get(id).type==='白噪音'){if(S.playerTrack!==id)S.position=0;S.playerTrack=id;S.playing=true;S.miniNoise=true;S.mode='单曲循环';record(id);renderNoiseBar();return}S.miniNoise=true;let t=get(id),changed=S.playerTrack!==id;if(changed||S.episode!==episode)S.position=0;if(changed)S.mode=t.series?'列表一次':'单曲一次';if(S.position>=duration())S.position=0;S.playerTrack=id;S.episode=episode;S.playing=true;record(id);PlayerScene.start();if(S.page!=='player')go('player');else{S.modal='';render()}}
+function execute(a,e){switch(a){case'previewPlayer':go('intro',{track:'t2-1',fromMonitor:false});break;case'clearQuery':S.query='';S.searched=false;render();break;case'rankSlide':{let rail=$('.rank-scroll');rail.scrollTo({left:Number(e.dataset.index)*(rail.firstElementChild.getBoundingClientRect().width+16),behavior:'smooth'});break}case'home':go('home',{fromMonitor:false});break;case'audio':go('audio',{tab:'推荐',fromMonitor:false});break;case'back':back();break;case'tab':switchTab(e.dataset.value);break;case'collectionTab':switchCollectionTab(e.dataset.value);break;case'search':go('search',{query:'',searched:false});break;case'history':go('history');break;case'favorites':go('favorites');break;case'more':openMore(e.dataset.title,e.dataset.ids.split(','));break;case'intro':openAudio(e.dataset.id);break;case'stopNoise':S.playing=false;S.miniNoise=false;renderNoiseBar();break;case'openPlayer':go('player');break;case'storyRefresh':S.storyBatch++;redraw();break;case'play':play(e.dataset.id);break;case'unlock':toast('原型演示：开通会员后即可收听');break;case'lesson':play(e.dataset.id,Number(e.dataset.episode));break;case'switchScene':toast('已切换到' + PlayerScene.switchScene());break;case'toggle':S.playing=!S.playing;if(S.playing){if(S.position>=duration())S.position=0;record(S.playerTrack)}if(S.page==='player'){e.innerHTML=icon(S.playing?'pause':'play',!S.playing);PlayerScene.sync()}else redraw();break;case'favorite':{let id=S.page==='player'?S.playerTrack:S.track;S.favs=S.favs.includes(id)?S.favs.filter(x=>x!==id):[id,...S.favs];save('favorites',S.favs);if(S.page==='player'){e.setAttribute('aria-pressed',String(S.favs.includes(id)));e.setAttribute('aria-label',S.favs.includes(id)?'取消收藏':'收藏');e.innerHTML=icon('heart',S.favs.includes(id))}else redraw();break}case'expand':S.expanded=!S.expanded;redraw();break;case'close':closeModal();break;case'h5':if(S.tab==='深睡眠脑波')openBrainH5(e);else{S.modal='h5';renderModal()}break;case'monitorTimer':case'settings':case'playlist':case'alarm':S.modal=a;S.customTimer=false;renderModal();break;case'mode':S.mode=e.dataset.value;renderModal();break;case'timer':if(e.dataset.value==='自定义'){S.customTimer=true;renderModal()}else{setTimer(e.dataset.value==='关闭'?0:Number(e.dataset.value));renderModal()}break;case'filterType':case'filterSleep':S[a]=e.dataset.value;updateRecommender(e.closest('#modal')?modal:app);break;case'sleepChoice':{const scope=e.closest('#modal')?modal:app;clearTimeout(S.stepTimer);S.filterSleep=e.dataset.value;S.filterType='';clearRecommendation();updateRecommender(scope);S.stepTimer=setTimeout(()=>{S.recommendStep='type';if(scope.isConnected)slideRecommendStep(scope,'type',()=>{if(scope.isConnected)updateRecommender(scope)})},260);break;}case'typeChoice':{S.recommendStep='type';S.filterType=e.dataset.value;startRecommendation(e.closest('#modal')?modal:app);break;}case'resetRecommend':{const scope=e.closest('#modal')?modal:app;clearTimeout(S.recommendTimer);clearTimeout(S.stepTimer);const track=scope.querySelector('.recommend-track');const reversing=!!(track&&track.classList.contains('show-type'));S.recommended=null;S.recommendIndex=0;S.loading=false;S.recommendStep='sleep';S.filterType='';S.filterSleep='';S.resultType='';S.resultSleep='';if(reversing){scope.querySelector('.recommender')?.classList.add('recommend-resetting');slideRecommendStep(scope,'sleep',()=>{if(scope.isConnected)updateRecommender(scope)})}else updateRecommender(scope);break;}case'nearTab':S.nearTab=e.dataset.value==='favorites'?'favorites':'recent';updateNear(e.closest('#modal')?modal:app);break;case'effect':S.effect=e.dataset.value;updateEffectSection(e.closest('#modal')?modal:app);break;case'noise':S.noise=e.dataset.value;redraw();break;case'recommend':{const selectedType=S.filterType,selectedSleep=S.filterSleep,scope=e.closest('#modal')?modal:app;clearRecommendation();S.loading=true;updateRecommender(scope);S.recommendTimer=setTimeout(()=>{let pool=tracks.filter(t=>!t.series&&(selectedType==='不限'||t.type===selectedType));let effect={'入睡困难':'快速入睡','睡眠浅':'提升深睡','容易早醒':'陪伴入眠','夜间易醒':'遮蔽杂音','睡前焦虑':'舒缓心绪'}[selectedSleep];pool.sort((a,b)=>Number(b.effect===effect)-Number(a.effect===effect));S.resultType=selectedType;S.resultSleep=selectedSleep;S.recommended=pool.slice(0,3).map(t=>t.id);S.recommendIndex=0;S.loading=false;updateRecommender(scope)},850);break}case'nextRecommendation':if(S.recommended?.length&&!S.loading){const scope=e.closest('#modal')?modal:app;clearTimeout(S.recommendTimer);S.loading=true;updateRecommender(scope);S.recommendTimer=setTimeout(()=>{S.recommendIndex=(S.recommendIndex+1)%S.recommended.length;S.loading=false;updateRecommender(scope)},700)}break;case'pickBySleep':(e.closest('.sheet')||app).querySelector('.effect-section')?.scrollIntoView({behavior:motionEnabled()?'smooth':'auto',block:'start'});break;case'refresh':S.refresh++;redraw();toast('已为你换一组推荐');break;case'keyword':searchFor(e.dataset.value);break;case'deleteHistory':S.searchHistory=S.searchHistory.filter(t=>t!==e.dataset.value);save('search',S.searchHistory);redraw();break;case'clearHistory':S.searchHistory=[];save('search',[]);redraw();break;case'alarmKind':S.alarmTime=$('#alarm-time')?.value||S.alarmTime;S.alarmKind=e.dataset.value;renderModal();break;case'saveAlarm':S.alarmTime=$('#alarm-time')?.value||S.alarmTime;S.modal='';redraw();break;case'monitorPlay':{const id=e.dataset.id;if(id===S.playerTrack)S.playing=!S.playing;else{S.playerTrack=id;S.position=0;S.playing=true;S.mode='单曲一次'}S.miniNoise=true;if(S.playing)record(id);redraw();break}case'monitor':if(S.monitorStart&&S.stack.some(item=>item.page==='monitor'))returnToMonitor();else{if(!S.monitorStart)S.monitorStart=Date.now();go('monitor')}break;case'monitorAudio':S.modal='monitorAudio';renderModal();break;case'monitorCategory':go('audio',{tab:e.dataset.value,fromMonitor:true});break;case'returnMonitor':returnToMonitor();break;case'endMonitor':finishMuseumReport();resetRecommendModule();clearRecommendation();S.monitorIds=[];S.monitorStart=0;S.playing=false;S.miniNoise=false;S.fromMonitor=false;S.stack=[];transitionPage(()=>{S.page='home';S.modal='';render();app.scrollTop=0},-1);toast('监测已结束（原型模拟）');break;case'plans':openMore('专属定制计划',['course','course2']);break;
 case 'quick':
   if (e.dataset.value === '挑战赛') openMuseumChallenge();
   else if (e.dataset.value === '助眠声音') go('audio',{tab:'推荐'});
@@ -999,7 +1104,7 @@ document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='sear
 document.addEventListener('input',e=>{if(e.target.id==='progress'){S.position=Number(e.target.value);$('#elapsed').textContent=fmt(S.position);e.target.style.setProperty('--progress',S.position/duration()*100+'%')}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modal)closeModal();const tab=e.target.closest('[data-a="collectionTab"]');if(tab&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const value=e.key==='ArrowLeft'||e.key==='Home'?'favorites':'history';switchCollectionTab(value);app.querySelector(`[data-a="collectionTab"][data-value="${value}"]`)?.focus({preventScroll:true})}});
 let last=Date.now();setInterval(()=>{let now=Date.now(),delta=(now-last)/1000;last=now;if(S.playing){S.position+=delta;if(S.position>=duration()){let t=get(S.playerTrack),max=t.id==='course'?21:7;if(S.mode==='单曲循环')S.position=0;else if(t.series&&(S.mode==='列表一次'||S.mode==='列表循环')){if(S.episode<max-1){S.episode++;S.position=0}else if(S.mode==='列表循环'){S.episode=0;S.position=0}else{S.position=duration();S.playing=false}}else{S.position=duration();S.playing=false}if(S.page==='player'||S.page==='monitor')redraw();else renderNoiseBar()}}if(S.timerEnd&&now>=S.timerEnd){S.playing=false;setTimer(0);toast('定时已到，播放已停止');if(S.page==='player'||S.page==='monitor')redraw();else renderNoiseBar()}if($('#progress')){$('#progress').value=S.position;$('#progress').style.setProperty('--progress',S.position/duration()*100+'%')};if($('#elapsed'))$('#elapsed').textContent=fmt(S.position);if($('#monitor-time'))$('#monitor-time').textContent=monitorDuration((now-S.monitorStart)/1000);if($('#monitor-clock'))$('#monitor-clock').textContent=new Date(now).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});document.querySelectorAll('[data-monitor-elapsed]').forEach(el=>el.textContent=fmtElapsed(el.dataset.monitorElapsed===S.playerTrack?S.position:0));document.querySelectorAll('[data-monitor-progress]').forEach(el=>el.style.width=(el.dataset.monitorProgress===S.playerTrack?S.position/duration()*100:0)+'%')},500);
-$('#shortcuts').innerHTML=[['home','首页'],['audio','助眠推荐'],['search','搜索'],['monitor','睡眠监测'],['history','历史播放'],['favorites','收藏']].map(([a,t])=>B(a,t)).join('')+types.map(t=>B('monitorlessCategory',t,'',`data-value="${t}"`)).join('');document.addEventListener('click',e=>{let b=e.target.closest('[data-a="monitorlessCategory"]');if(b)go('audio',{tab:b.dataset.value,fromMonitor:false})});
+$('#shortcuts').innerHTML=[['previewPlayer','播放器演示'],['home','首页'],['audio','助眠推荐'],['search','搜索'],['monitor','睡眠监测'],['history','历史播放'],['favorites','收藏']].map(([a,t])=>B(a,t)).join('')+types.map(t=>B('monitorlessCategory',t,'',`data-value="${t}"`)).join('');document.addEventListener('click',e=>{let b=e.target.closest('[data-a="monitorlessCategory"]');if(b)go('audio',{tab:b.dataset.value,fromMonitor:false})});
 render();
 
 function seriesSection(){let list=tracks.filter(t=>t.series);return `<section class="section"><div class="heading"><h2>精选系列课</h2></div><div class="rail">${list.map(t=>`<button class="series-card" data-track="${t.id}"><div class="series-copy"><strong>${t.title}</strong><p>慢慢放松身心<br>找回安稳的睡前时光</p><div><span>${t.id==='course'?'21':'7'}节</span><span>${t.type==='助眠冥想'?'冥想':'脑波'}</span></div></div><div class="series-art">${artwork(t.art)}</div></button>`).join('')}</div></section>`}
