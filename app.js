@@ -455,16 +455,610 @@ function bindMuseumBoard() {
   view.addEventListener('lostpointercapture',()=>{drag=null});
 }
 
+/* =========================================================
+   2026-12-15 · 新版挑战赛（三层解耦：规则 -> SKU -> 页面/全屏，站内任意处打卡，3天领奖）
+   ========================================================= */
+const NC_STORAGE_KEY = 'panda-nc-active-v1';
+const NC_RULES = {
+  1001: {
+    id: 1001,
+    name: '0元免费得12个月会员',
+    modes: ['睡眠报告'],
+    continuous: true,
+    totalDays: 10,
+    needDays: 5,
+    monitorMin: 0,
+    audioMin: 0,
+    checkInStart: '',
+    checkInEnd: '',
+    incentiveType: '全额退款',
+    giftMap: {},
+    ruleCopy: '1. 报名成功后即开启 10 天挑战窗口期（仅统计报名成功之后产生的站内行为，每日 00:00 刷新）；\n2. 须在当日 23:59 前开启睡眠监测并于次日 14:00 前正常结束产出睡眠报告，按开启日归属打卡（监测中被系统杀死等意外中断统一判定为本次打卡失败）；\n3. 窗口期内任意连续 5 天达标后，3 天内点击「领取奖励」自动生成全额退款工单进入审核打款。'
+  },
+  1002: {
+    id: 1002,
+    name: '21天好眠监测+听音频挑战',
+    modes: ['睡眠监测', '听音频'],
+    continuous: false,
+    totalDays: 21,
+    needDays: 15,
+    monitorMin: 360,
+    audioMin: 20,
+    checkInStart: '',
+    checkInEnd: '',
+    incentiveType: '赠送会员',
+    giftMap: { '5169': '30天 VIP 会员（SKU 3802）' },
+    ruleCopy: '1. 21 天挑战期内累计完成 15 天打卡任务（每日 00:00 刷新）；\n2. 睡眠监测 ≥ 360 分钟（须当日 23:59 前开启、次日 14:00 前正常结束，意外中断统一判失败）；听音频 ≥ 20 分钟（播放中每 1 分钟/暂停/进打卡页实时同步，次日 00:00 结算）；\n3. 达标后 3 天内点击「领取奖励」，自动发放绑定的赠送会员权益。'
+  },
+  1003: {
+    id: 1003,
+    name: '新人7天早睡打卡挑战',
+    modes: ['睡眠报告'],
+    continuous: true,
+    totalDays: 7,
+    needDays: 5,
+    monitorMin: 0,
+    audioMin: 0,
+    checkInStart: '20:00',
+    checkInEnd: '23:00',
+    incentiveType: '全额退款 + 赠送会员',
+    giftMap: { '5166': '7天 VIP 会员（SKU 3801）' },
+    ruleCopy: '1. 7 天内连续 5 天于每晚 20:00–23:00 开启睡眠监测，并于次日 14:00 前正常结束产出睡眠报告即达标（监测意外中断统一判本次打卡失败）；\n2. 仅统计报名成功之后产生的站内行为，支持同时参加多个挑战赛，完成一次任务同步计入所有匹配挑战；\n3. 达标后 3 天内点击「领取奖励」，同时生成全额退款工单并发放赠送 7 天 VIP 会员。'
+  }
+};
+const NC_SKUS = {
+  '5198': { id: '5198', name: '12个月超级会员挑战赛', price: 168, ruleId: 1001, tag: '打卡成功全额返现 · 主推' },
+  '5199': { id: '5199', name: '12个月普通会员挑战赛', price: 98, ruleId: 1001, tag: '打卡成功全额返现' },
+  '5169': { id: '5169', name: '21天好眠挑战赛', price: 58, ruleId: 1002, tag: '达标赠 30 天 VIP' },
+  '5166': { id: '5166', name: '新人7天打卡全额返', price: 38, ruleId: 1003, tag: '全额返 + 赠 7 天 VIP' }
+};
+const NC_PAGES = [
+  {
+    id: 10090,
+    code: 'b77eb6a94f2c',
+    theme: 'gold',
+    title: '0元免费得12个月会员',
+    sub: '10 天内连续 5 天产出睡眠报告 · 达标全额返',
+    accent: '#f59e0b',
+    btnColor: 'linear-gradient(100deg,#f59e0b,#ea580c)',
+    skus: ['5198', '5199'],
+    cancelRetain: true,
+    closeRetain: true
+  },
+  {
+    id: 10089,
+    code: 'e41c92d80a11',
+    theme: 'ocean',
+    title: '21天好眠监测+听音频挑战',
+    sub: '21 天累计 15 天组合打卡 · 达标赠 30 天 VIP',
+    accent: '#38bdf8',
+    btnColor: 'linear-gradient(100deg,#6366f1,#0ea5e9)',
+    skus: ['5169'],
+    cancelRetain: true,
+    closeRetain: false
+  },
+  {
+    id: 10088,
+    code: '9f3a18c72e05',
+    theme: 'sunset',
+    title: '新人7天早睡打卡挑战',
+    sub: '每晚 20:00–23:00 连续 5 天 · 全额返 + 赠 7 天 VIP',
+    accent: '#fb7185',
+    btnColor: 'linear-gradient(100deg,#f97316,#ec4899)',
+    skus: ['5166'],
+    cancelRetain: true,
+    closeRetain: true
+  }
+];
+
+function ncPageUrl(pg) {
+  return `https://h5-web-pro.navoinfo.cn/pages/index/index?challengeId=${pg.id}&challengeCode=${pg.code}`;
+}
+
+function ncHeroArtwork(pg) {
+  if (pg.theme === 'gold') {
+    return `<svg viewBox="0 0 370 215" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="gBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3b2307"/><stop offset="55%" stop-color="#1d1426"/><stop offset="100%" stop-color="#0d1326"/></linearGradient>
+        <linearGradient id="gCard" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde68a"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+      </defs>
+      <rect width="370" height="215" fill="url(#gBg)"/>
+      <circle cx="305" cy="48" r="92" fill="#f59e0b" opacity=".18"/>
+      <circle cx="52" cy="180" r="70" fill="#fbbf24" opacity=".1"/>
+      <g opacity=".75" fill="#fde68a"><circle cx="42" cy="36" r="2"/><circle cx="145" cy="24" r="1.5"/><circle cx="242" cy="30" r="2.2"/><circle cx="338" cy="168" r="1.8"/></g>
+      <rect x="20" y="22" width="118" height="24" rx="12" fill="#f59e0b33" stroke="#fde68a88"/>
+      <text x="79" y="38" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="700">限时 · 打卡全额返</text>
+      <text x="20" y="84" fill="#fff" font-size="25" font-weight="800">0元免费得</text>
+      <text x="20" y="116" fill="#fde68a" font-size="26" font-weight="800">12个月会员</text>
+      <text x="20" y="144" fill="#e2e8f0" font-size="12">10天内连续5天产出睡眠报告</text>
+      <rect x="20" y="162" width="152" height="30" rx="15" fill="#ffffff18" stroke="#fde68a55"/>
+      <text x="96" y="181" text-anchor="middle" fill="#fef3c7" font-size="11.5" font-weight="600">达标自动生单 · 原价返还</text>
+      <g transform="translate(226,46) rotate(7)">
+        <rect width="124" height="82" rx="14" fill="url(#gCard)" stroke="#fef3c7" stroke-width="1.5"/>
+        <text x="14" y="26" fill="#451a03" font-size="14" font-weight="900">SVIP</text>
+        <text x="14" y="45" fill="#78350f" font-size="10" font-weight="700">12 MONTHS PASS</text>
+        <circle cx="96" cy="56" r="16" fill="#fffbeb" opacity=".88"/>
+        <text x="96" y="61" text-anchor="middle" fill="#b45309" font-size="13" font-weight="900">¥0</text>
+      </g>
+    </svg>`;
+  }
+  if (pg.theme === 'ocean') {
+    return `<svg viewBox="0 0 370 215" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="oBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="55%" stop-color="#0f294a"/><stop offset="100%" stop-color="#082f49"/></linearGradient>
+        <linearGradient id="oWave" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#818cf8"/></linearGradient>
+      </defs>
+      <rect width="370" height="215" fill="url(#oBg)"/>
+      <circle cx="292" cy="64" r="78" fill="#38bdf8" opacity=".16"/>
+      <path d="M0 165 Q90 128 185 160 T370 150 L370 215 L0 215 Z" fill="url(#oWave)" opacity=".2"/>
+      <path d="M0 182 Q95 148 190 178 T370 168 L370 215 L0 215 Z" fill="#38bdf8" opacity=".16"/>
+      <rect x="20" y="22" width="136" height="24" rx="12" fill="#38bdf833" stroke="#7dd3fc88"/>
+      <text x="88" y="38" text-anchor="middle" fill="#bae6fd" font-size="11" font-weight="700">双任务组合 · 深度好眠</text>
+      <text x="20" y="84" fill="#fff" font-size="24" font-weight="800">21天好眠挑战</text>
+      <text x="20" y="114" fill="#7dd3fc" font-size="20" font-weight="700">睡眠监测 + 助眠听音频</text>
+      <text x="20" y="142" fill="#cbd5e1" font-size="12">累计打卡 15 天 · 达标赠 30 天 VIP</text>
+      <g transform="translate(262,48)">
+        <circle cx="42" cy="42" r="38" fill="#0ea5e928" stroke="#7dd3fc66" stroke-width="1.5"/>
+        <path d="M52 24 A22 22 0 1 0 60 56 A17 17 0 1 1 52 24 Z" fill="#e0f2fe"/>
+        <circle cx="24" cy="24" r="3" fill="#fde68a"/>
+        <rect x="16" y="72" width="52" height="18" rx="9" fill="#6366f1"/>
+        <text x="42" y="85" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">360min+</text>
+      </g>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 370 215" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="sBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9a3412"/><stop offset="55%" stop-color="#be185d"/><stop offset="100%" stop-color="#311042"/></linearGradient>
+    </defs>
+    <rect width="370" height="215" fill="url(#sBg)"/>
+    <circle cx="300" cy="60" r="88" fill="#fdba74" opacity=".2"/>
+    <ellipse cx="290" cy="168" rx="90" ry="26" fill="#fff" opacity=".12"/>
+    <rect x="20" y="22" width="126" height="24" rx="12" fill="#fff3" stroke="#fed7aa99"/>
+    <text x="83" y="38" text-anchor="middle" fill="#ffedd5" font-size="11" font-weight="700">新人专享 · 双重礼遇</text>
+    <text x="20" y="84" fill="#fff" font-size="24" font-weight="800">新人7天早睡打卡</text>
+    <text x="20" y="116" fill="#fde68a" font-size="21" font-weight="800">全额返现 + 赠7天VIP</text>
+    <text x="20" y="144" fill="#fce7f3" font-size="12">每晚 20:00–23:00 连续打卡 5 天</text>
+    <g transform="translate(254,44)">
+      <circle cx="46" cy="48" r="40" fill="#ffffff20" stroke="#fed7aa88" stroke-width="2"/>
+      <circle cx="46" cy="48" r="30" fill="#fff7ed"/>
+      <line x1="46" y1="48" x2="46" y2="28" stroke="#c2410c" stroke-width="3.5" stroke-linecap="round"/>
+      <line x1="46" y1="48" x2="62" y2="54" stroke="#db2777" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="46" cy="48" r="4" fill="#9a3412"/>
+      <rect x="10" y="96" width="72" height="20" rx="10" fill="#fde68a"/>
+      <text x="46" y="110" text-anchor="middle" fill="#7c2d12" font-size="10.5" font-weight="800">20:00-23:00</text>
+    </g>
+  </svg>`;
+}
+
+function ncDetailArtwork(pg, rule) {
+  const c1 = pg.theme === 'gold' ? '#f59e0b' : (pg.theme === 'ocean' ? '#38bdf8' : '#fb7185');
+  const c2 = pg.theme === 'gold' ? '#78350f' : (pg.theme === 'ocean' ? '#1e3a8a' : '#831843');
+  return `<svg viewBox="0 0 370 152" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="dBg-${pg.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#17223d"/><stop offset="100%" stop-color="#0e1426"/></linearGradient></defs>
+    <rect width="370" height="152" fill="url(#dBg-${pg.id})"/>
+    <text x="18" y="28" fill="#f8fafc" font-size="14" font-weight="700">三步轻松达标 · 页面详情图（后台可换图）</text>
+    <line x1="62" y1="74" x2="308" y2="74" stroke="${c1}" stroke-width="2" stroke-dasharray="4 4" opacity=".6"/>
+    <g transform="translate(22,48)">
+      <rect width="92" height="84" rx="14" fill="${c2}55" stroke="${c1}66"/>
+      <circle cx="46" cy="24" r="14" fill="${c1}"/><text x="46" y="29" text-anchor="middle" fill="#090d1a" font-size="13" font-weight="800">01</text>
+      <text x="46" y="54" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">报名解锁会员</text>
+      <text x="46" y="72" text-anchor="middle" fill="#cbd5e1" font-size="10">立即享全部权益</text>
+    </g>
+    <g transform="translate(139,48)">
+      <rect width="92" height="84" rx="14" fill="${c2}55" stroke="${c1}66"/>
+      <circle cx="46" cy="24" r="14" fill="${c1}"/><text x="46" y="29" text-anchor="middle" fill="#090d1a" font-size="13" font-weight="800">02</text>
+      <text x="46" y="54" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">站内任意打卡</text>
+      <text x="46" y="72" text-anchor="middle" fill="#cbd5e1" font-size="10">${rule.totalDays}天${rule.continuous?'连':'累'}打${rule.needDays}天</text>
+    </g>
+    <g transform="translate(256,48)">
+      <rect width="92" height="84" rx="14" fill="${c2}55" stroke="${c1}66"/>
+      <circle cx="46" cy="24" r="14" fill="${c1}"/><text x="46" y="29" text-anchor="middle" fill="#090d1a" font-size="13" font-weight="800">03</text>
+      <text x="46" y="54" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">3天内领奖励</text>
+      <text x="46" y="72" text-anchor="middle" fill="#cbd5e1" font-size="10">${rule.incentiveType.slice(0,8)}</text>
+    </g>
+  </svg>`;
+}
+
+function ncTrophyArtwork(isFail) {
+  if (isFail) {
+    return `<svg viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="90" cy="70" r="54" fill="#be123c33"/>
+      <circle cx="90" cy="70" r="38" fill="#1e1b2e" stroke="#fb718566" stroke-width="2"/>
+      <path d="M100 48 A22 22 0 1 0 108 82 A17 17 0 1 1 100 48 Z" fill="#fda4af"/>
+      <circle cx="62" cy="42" r="3" fill="#fecdd3" opacity=".7"/>
+      <circle cx="124" cy="48" r="2.5" fill="#fecdd3" opacity=".6"/>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="trGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs>
+    <circle cx="90" cy="68" r="58" fill="#f59e0b28"/>
+    <circle cx="90" cy="68" r="42" fill="#f59e0b38"/>
+    <g fill="#fde68a"><circle cx="36" cy="34" r="3.5"/><circle cx="144" cy="38" r="3"/><circle cx="148" cy="94" r="2.5"/><circle cx="32" cy="96" r="2.5"/></g>
+    <path d="M62 34 H118 V58 C118 76 106 88 90 88 C74 88 62 76 62 58 Z" fill="url(#trGold)" stroke="#fef9c3" stroke-width="1.5"/>
+    <path d="M62 42 H48 C48 60 55 68 65 68" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+    <path d="M118 42 H132 C132 60 125 68 115 68" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+    <rect x="83" y="88" width="14" height="16" fill="#d97706"/>
+    <rect x="64" y="104" width="52" height="11" rx="5" fill="url(#trGold)"/>
+    <text x="90" y="64" text-anchor="middle" fill="#451a03" font-size="16" font-weight="900">WIN</text>
+  </svg>`;
+}
+
+function ncRetainArtwork(badge, title, sub) {
+  return `<div class="nc-retain-art"><svg viewBox="0 0 340 120" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="rtBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7c2d12"/><stop offset="55%" stop-color="#9a3412"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient></defs>
+    <rect width="340" height="120" fill="url(#rtBg)"/>
+    <circle cx="290" cy="24" r="64" fill="#fde68a" opacity=".16"/>
+    <rect x="16" y="14" width="128" height="22" rx="11" fill="#fde68a33" stroke="#fde68a88"/>
+    <text x="80" y="29" text-anchor="middle" fill="#fef3c7" font-size="10.5" font-weight="700">${badge}</text>
+    <text x="16" y="66" fill="#fff" font-size="20" font-weight="800">${title}</text>
+    <text x="16" y="92" fill="#fed7aa" font-size="12">${sub}</text>
+  </svg></div>`;
+}
+
+function ncReadRecords() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(NC_STORAGE_KEY) || '[]');
+    if (Array.isArray(raw)) return raw;
+    return raw ? [raw] : [];
+  } catch { return []; }
+}
+function ncSaveRecords(list) {
+  try {
+    if (list && list.length) localStorage.setItem(NC_STORAGE_KEY, JSON.stringify(list));
+    else localStorage.removeItem(NC_STORAGE_KEY);
+  } catch {}
+}
+function ncRecordByRule(ruleId) {
+  return ncReadRecords().find(r => r.ruleId === Number(ruleId)) || null;
+}
+function ncUpsertRecord(rec) {
+  const list = ncReadRecords();
+  const idx = list.findIndex(r => r.ruleId === rec.ruleId);
+  if (idx >= 0) list[idx] = rec; else list.push(rec);
+  ncSaveRecords(list);
+}
+function ncRemoveRecord(ruleId) {
+  const list = ncReadRecords().filter(r => r.ruleId !== Number(ruleId));
+  ncSaveRecords(list);
+}
+function ncActive() {
+  return (S.ncActiveRuleId && ncRecordByRule(S.ncActiveRuleId)) || ncReadRecords()[0] || null;
+}
+function ncTimeWindowText(rule) {
+  return (rule.checkInStart && rule.checkInEnd) ? `每日 ${rule.checkInStart}–${rule.checkInEnd}` : '全天生效';
+}
+function ncReturnToChallengeList() {
+  while (S.stack.length && ['ncEnroll', 'ncCheckin', 'ncSuccess', 'ncFail', 'challenge'].includes(S.stack[S.stack.length - 1].page)) {
+    S.stack.pop();
+  }
+  S.ncRetainShownOnce = false;
+  transitionPage(() => {
+    Object.assign(S, { page: 'challenge', modal: '', expanded: false });
+    render();
+    app.scrollTop = 0;
+  }, -1, motionEnabled());
+}
+
+function ncEnrollWithSku(skuId, sourceLabel) {
+  const sku = NC_SKUS[skuId];
+  const rule = sku && NC_RULES[sku.ruleId];
+  if (!sku || !rule) return;
+  const existed = ncRecordByRule(rule.id);
+  if (existed && existed.status === 'ongoing') {
+    S.ncActiveRuleId = rule.id;
+    S.modal = '';
+    toast(`您已报名「${rule.name}」，直接进入打卡页`);
+    go('ncCheckin');
+    return;
+  }
+  const record = {
+    ruleId: rule.id,
+    skuId: sku.id,
+    source: sourceLabel || '挑战赛 H5 报名页',
+    enrolledAt: Date.now(),
+    checkedDays: [],
+    todayTasks: { report: false, monitor: false, audio: false },
+    status: 'ongoing',
+    completedAt: 0,
+    claimed: false,
+    expired: false,
+    ticketNo: '',
+    giftGranted: ''
+  };
+  ncUpsertRecord(record);
+  S.ncActiveRuleId = rule.id;
+  S.modal = '';
+  const totalOngoing = ncReadRecords().filter(r => r.status === 'ongoing').length;
+  toast(`支付成功（¥${sku.price}）· 当前共 ${totalOngoing} 个进行中挑战`);
+  go('ncCheckin');
+}
+function ncCheckTodayComplete(rec) {
+  const rule = NC_RULES[rec.ruleId];
+  if (!rule) return false;
+  const needReport = rule.modes.includes('睡眠报告');
+  const needMonitor = rule.modes.includes('睡眠监测');
+  const needAudio = rule.modes.includes('听音频');
+  if (needReport && !rec.todayTasks.report) return false;
+  if (needMonitor && !rec.todayTasks.monitor) return false;
+  if (needAudio && !rec.todayTasks.audio) return false;
+  return true;
+}
+function ncAdvanceDayIfComplete(rec) {
+  const rule = NC_RULES[rec.ruleId];
+  if (!rule || rec.status !== 'ongoing') return false;
+  if (!ncCheckTodayComplete(rec)) return false;
+  const nextDay = rec.checkedDays.length + 1;
+  if (nextDay <= rule.totalDays) {
+    rec.checkedDays.push(nextDay);
+    rec.todayTasks = { report: false, monitor: false, audio: false };
+    if (rec.checkedDays.length >= rule.needDays) {
+      rec.status = 'success';
+      rec.completedAt = Date.now();
+      return 'success';
+    }
+    return 'checked';
+  }
+  return false;
+}
+function ncRecordInAppBehavior(kind) {
+  const list = ncReadRecords();
+  let updatedCount = 0;
+  let winCount = 0;
+  let checkedCount = 0;
+  list.forEach(rec => {
+    if (rec.status !== 'ongoing') return;
+    const rule = NC_RULES[rec.ruleId];
+    if (!rule) return;
+    let touched = false;
+    if (kind === 'monitor_and_report') {
+      if (rule.modes.includes('睡眠报告') && !rec.todayTasks.report) { rec.todayTasks.report = true; touched = true; }
+      if (rule.modes.includes('睡眠监测') && !rec.todayTasks.monitor) { rec.todayTasks.monitor = true; touched = true; }
+    } else if (kind === 'audio') {
+      if (rule.modes.includes('听音频') && !rec.todayTasks.audio) { rec.todayTasks.audio = true; touched = true; }
+    }
+    if (!touched) return;
+    updatedCount++;
+    const res = ncAdvanceDayIfComplete(rec);
+    if (res === 'success') winCount++;
+    else if (res === 'checked') checkedCount++;
+  });
+  if (!updatedCount) return;
+  ncSaveRecords(list);
+  if (winCount > 0) {
+    toast(`🎉 站内一次任务同步计入 ${updatedCount} 个挑战，其中 ${winCount} 个已达标成功！`);
+  } else if (checkedCount > 0) {
+    toast(`✓ 站内一次任务已同步完成 ${checkedCount} 个挑战赛的今日打卡`);
+  } else {
+    toast(`✓ 已同步记录至 ${updatedCount} 个进行中的挑战赛进度`);
+  }
+}
+
 function challenge() {
   const book=S.passport, st=passportStatus(book), joined=S.tab==='正在参加';
+  const records = ncReadRecords();
+  const ongoingCount = records.filter(r => r.status === 'ongoing').length;
+  const ncCards = NC_PAGES.map(pg => {
+    const firstSku = NC_SKUS[pg.skus[0]];
+    const rule = NC_RULES[firstSku.ruleId];
+    const rec = records.find(r => r.ruleId === rule.id);
+    const canReEnroll = !!(rec && (rec.status === 'success' || rec.status === 'failed') && rec.nextDayPassed);
+    const statusBadge = canReEnroll
+      ? '<span class="nc-pill blue">次日可再次报名</span>'
+      : rec
+        ? (rec.status === 'success' ? '<span class="nc-pill gold">挑战成功 · 待领奖</span>'
+          : rec.status === 'failed' ? '<span class="nc-pill red">挑战失败</span>'
+          : `<span class="nc-pill teal">进行中 ${rec.checkedDays.length}/${rule.needDays}天</span>`)
+        : `<span class="nc-pill blue">${rule.incentiveType}</span>`;
+    return `<button class="nc-lobby-card ${rec && !canReEnroll ? 'active-card' : ''}" data-a="ncOpenPage" data-id="${pg.id}">
+      <div class="nc-lobby-cover">${ncHeroArtwork(pg)}${statusBadge}</div>
+      <div class="nc-lobby-body">
+        <div class="nc-lobby-top"><strong>${pg.title}</strong></div>
+        <div class="nc-lobby-meta">规则 #${rule.id} · ${rule.modes.join(' + ')} · 打卡时间：${ncTimeWindowText(rule)}</div>
+        <div class="nc-lobby-url">${ncPageUrl(pg)}</div>
+        <div class="nc-lobby-foot"><span>${pg.skus.length} 个关联 SKU · 支持多挑战并行</span><b>${canReEnroll ? '打开报名 H5（再次挑战） ›' : rec ? '进入固定打卡页 ›' : '打开报名 H5 ›'}</b></div>
+      </div>
+    </button>`;
+  }).join('');
+
   return `<article class="page challenge-page">${header('挑战赛',true)}
-    <div class="mc-lobby-controls">${B('mcReset','重置演示','mc-map-btn')}</div>
+    <div class="nc-section-title"><span>新版挑战赛（可同时参加多个 · 任务共享）</span><small>${ongoingCount ? `进行中 ${ongoingCount} 个` : '支持并行'}</small></div>
+    <div class="nc-lobby-list">${ncCards}</div>
+    <button class="nc-fullscreen-trigger" data-a="ncOpenFullscreenDemo">
+      <span>🎯 演示：从「全屏弹窗」直接拉起挑战赛 SKU 支付</span>
+      <b>体验 ›</b>
+    </button>
+    <div class="nc-section-title" style="margin-top:26px"><span>晚安博物馆（原原型）</span>${B('mcReset','重置演示','mc-map-btn')}</div>
     ${chips(['未报名','正在参加'],S.tab,'mcTab')}
     ${B('mcOpenTrip',`<span class="mc-banner-copy"><small>晚安博物馆</small><strong>21 天早睡挑战</strong>
       <span>${joined?`已收集 ${st.count} / 21 枚邮戳`:'连续打卡 21 天可返 ¥98'}</span>
       <b>${joined?'进入活动':'查看活动'} ›</b></span>
       <span aria-hidden="true" class="mc-banner-art">${cartoonMuseum(museumById.get('palace'))}</span>`,'mc-banner')}
     </article>`;
+}
+
+function ncEnroll() {
+  const pg = NC_PAGES.find(p => p.id === S.ncPageId) || NC_PAGES[0];
+  const selSkuId = (S.ncSkuId && pg.skus.includes(S.ncSkuId)) ? S.ncSkuId : pg.skus[0];
+  const sku = NC_SKUS[selSkuId];
+  const rule = NC_RULES[sku.ruleId];
+  const existed = ncRecordByRule(rule.id);
+  const isSameOngoing = !!(existed && existed.status === 'ongoing');
+
+  const skuCards = pg.skus.map((sid, i) => {
+    const sk = NC_SKUS[sid];
+    const r = NC_RULES[sk.ruleId];
+    return `<button class="nc-sku-art-card ${sid === selSkuId ? 'selected' : ''}" style="--nc-accent:${pg.accent}" data-a="ncPickSku" data-id="${sid}">
+      ${i === 0 ? '<span class="nc-sku-ribbon">主推返现</span>' : ''}
+      <div class="nc-sku-left">
+        <span class="nc-sku-radio"></span>
+        <div>
+          <strong>${sk.name}</strong>
+          <small>${sk.tag} · 规则 #${r.id}</small>
+        </div>
+      </div>
+      <div class="nc-sku-price"><b>¥${sk.price}</b><span>${r.incentiveType}</span></div>
+    </button>`;
+  }).join('');
+
+  return `<article class="page nc-enroll-page">
+    <header class="nc-h5-topbar">
+      ${B('ncLeaveEnroll',icon('back'),'circle','aria-label="返回挑战赛列表"')}
+      <h1>${pg.title}</h1>
+      <button class="nc-h5-rule-pill" data-a="ncToggleRuleBox">${S.ncRuleOpen ? '收起规则' : '活动规则'}</button>
+    </header>
+    <div class="nc-url-strip" title="${ncPageUrl(pg)}">🔗 ${ncPageUrl(pg)}</div>
+    <div class="nc-hero-art">${ncHeroArtwork(pg)}</div>
+    <div class="nc-enroll-body">
+      ${S.ncRuleOpen ? `<div class="nc-detail-box"><h3>📋 活动规则文案（规则 #${rule.id}）</h3><p>${rule.ruleCopy}</p></div>` : ''}
+      <div class="nc-section-title" style="margin-top:8px"><span>选择挑战方案（SKU 竖排）</span><small>点击切换不同 SKU</small></div>
+      <div class="nc-sku-list">${skuCards}</div>
+      <div class="nc-detail-art">${ncDetailArtwork(pg, rule)}</div>
+      <div class="nc-detail-box">
+        <h3>✨ 活动说明与打卡规则</h3>
+        <p>· 打卡方式：${rule.modes.join(' + ')}${rule.monitorMin ? `（监测 ≥ ${rule.monitorMin} 分钟）` : ''}${rule.audioMin ? `（听音频 ≥ ${rule.audioMin} 分钟）` : ''}\n· 打卡要求：${rule.totalDays} 天内${rule.continuous ? '连续' : '累计'}打卡 ${rule.needDays} 天（每日 00:00 刷新）\n· 打卡时间：${ncTimeWindowText(rule)}\n· 结算口径：听音频播放中实时同步、次日 00:00 结算；睡眠监测/报告按开启日归属、次日 14:00 截单，意外中断统一判打卡失败\n· 达标激励：${rule.incentiveType}（挑战成功后 3 天内领取有效）</p>
+      </div>
+    </div>
+    <div class="nc-fixed-cta">
+      <button class="nc-cta-btn" style="background:${pg.btnColor}" data-a="ncStartPay">
+        ${isSameOngoing ? '已参加本挑战（点击进入打卡页）' : `¥${sku.price} 立即参与 · 达标享${rule.incentiveType}`}
+      </button>
+    </div>
+  </article>`;
+}
+
+function ncCheckin() {
+  const rec = ncActive();
+  if (!rec) {
+    return `<article class="page nc-checkin-page"><header class="toolbar">${B('ncBackLobby',icon('back'),'circle','aria-label="返回挑战赛列表"')}<h1>挑战打卡页</h1></header><div class="empty">当前暂无进行中的挑战赛<br>${B('ncBackLobby','返回挑战赛列表','primary','style="margin-top:16px"')}</div></article>`;
+  }
+  if (rec.status === 'success') return ncSuccess();
+  if (rec.status === 'failed') return ncFail();
+
+  const rule = NC_RULES[rec.ruleId];
+
+  const calCells = Array.from({ length: rule.totalDays }, (_, i) => {
+    const dayIdx = i + 1;
+    const isDone = rec.checkedDays.includes(dayIdx);
+    const isToday = dayIdx === rec.checkedDays.length + 1;
+    return `<div class="nc-cal-cell ${isDone ? 'done' : (isToday ? 'today' : '')}">
+      <b>第${dayIdx}天</b>
+      <span>${isDone ? '✓ 已打' : (isToday ? '今日' : '待打')}</span>
+    </div>`;
+  }).join('');
+
+  return `<article class="page nc-checkin-page">
+    <header class="toolbar">
+      ${B('ncBackLobby',icon('back'),'circle','aria-label="返回挑战赛列表"')}
+      <h1>${rule.name}</h1>
+    </header>
+
+    <section class="nc-task-card">
+      <h3><span>打卡进度（共 ${rule.totalDays} 天 · 需${rule.continuous ? '连续' : '累计'} ${rule.needDays} 天）</span><small>已打卡 ${rec.checkedDays.length} 天</small></h3>
+      <div class="nc-cal-grid">${calCells}</div>
+    </section>
+
+    <section class="nc-demo-panel">
+      <small>⚡ 原型交互快捷演示（也可直接去首页做监测 / 助眠页听音频触发站内打卡）</small>
+      <div class="nc-demo-btns">
+        <button data-a="ncSimDay">模拟站内打卡 +1 天</button>
+        <button data-a="ncSimAudioSync">模拟音频播放中实时同步</button>
+        <button data-a="ncSimInterrupt">模拟监测意外中断（判失败）</button>
+        <button data-a="ncSimWin">一键模拟挑战成功</button>
+        <button data-a="ncSimFail">模拟断签/超期失败</button>
+        <button data-a="ncClearActive">重置挑战状态</button>
+      </div>
+    </section>
+
+    <section class="nc-detail-box">
+      <h3>📋 活动规则</h3>
+      <p>${rule.ruleCopy}</p>
+    </section>
+  </article>`;
+}
+
+function ncSuccess() {
+  const rec = ncActive();
+  if (!rec) return challenge();
+  const rule = NC_RULES[rec.ruleId];
+  const sku = NC_SKUS[rec.skuId];
+  const hasIncentive = rule.incentiveType !== '无激励';
+  const giftName = (rule.giftMap && rule.giftMap[sku.id]) || '绑定赠送会员 SKU';
+
+  let actionBlock = '';
+  if (!hasIncentive) {
+    actionBlock = `<div class="nc-ticket-box">🎉 恭喜完成本次习惯养成挑战！本次规则配置为「无激励」，仅展示成功祝贺。</div>`;
+  } else if (rec.claimed) {
+    actionBlock = `<div class="nc-ticket-box">
+      <b>✓ 奖励已领取</b><br>
+      ${rec.ticketNo ? `· 已自动生成全额退款工单：<b>${rec.ticketNo}</b>（进入后台审核打款）<br>` : ''}
+      ${rec.giftGranted ? `· 已自动发放赠送会员：<b>${rec.giftGranted}</b>` : ''}
+    </div>
+    <button class="nc-cta-btn" style="background:#334155" disabled>已领取</button>`;
+  } else if (rec.expired) {
+    actionBlock = `<div class="nc-expire-note" style="color:#fca5a5;border-color:#ef444466;background:#ef444422">⏰ 已超过挑战成功后 3 天领奖有效期，奖励已失效</div>
+    <button class="nc-cta-btn" style="background:#334155" disabled>奖励已过期（不可再领）</button>`;
+  } else {
+    const rewardPreview = rule.incentiveType === '全额退款' ? `全额退款 ¥${sku.price}（自动生成退款工单）`
+      : rule.incentiveType === '赠送会员' ? `赠送会员：${giftName}`
+      : `全额退款 ¥${sku.price}（自动生单）+ 赠送 ${giftName}`;
+    actionBlock = `<div class="nc-coupon-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span class="nc-pill gold">专属达标奖励</span>
+        <small style="color:#fde68a">有效期 3 天</small>
+      </div>
+      <strong style="display:block;font-size:16px;color:#fff;margin-bottom:4px">${rewardPreview}</strong>
+      <small style="color:#cbd5e1">由规则 #${rule.id}「激励编辑」决定</small>
+    </div>
+    <button class="nc-cta-btn" style="background:linear-gradient(100deg,#f59e0b,#ea580c)" data-a="ncClaimReward">立即领取奖励</button>`;
+  }
+
+  return `<article class="page nc-result-page">
+    <div style="width:100%"><header class="toolbar">${B('ncBackLobby',icon('back'),'circle','aria-label="返回挑战赛列表"')}<h1>挑战成功</h1></header></div>
+    <div class="nc-trophy-art">${ncTrophyArtwork(false)}</div>
+    <h2 style="font-size:24px;margin:0 0 6px;color:#fef3c7">恭喜挑战成功！</h2>
+    <p class="muted" style="margin:0">已完成「${rule.name}」全部打卡目标</p>
+    <div class="nc-result-box">
+      <div class="nc-result-row"><span>参与 SKU</span><b>${sku.name}（¥${sku.price}）</b></div>
+      <div class="nc-result-row"><span>完成进度</span><b>${rec.checkedDays.length} / ${rule.needDays} 天（${rule.continuous ? '连续' : '累计'}）</b></div>
+      <div class="nc-result-row"><span>打卡方式</span><b>${rule.modes.join(' + ')}</b></div>
+      <div class="nc-result-row"><span>激励配置</span><b>${rule.incentiveType}</b></div>
+    </div>
+    ${actionBlock}
+    <div class="nc-demo-panel" style="width:100%;margin-top:16px;text-align:left">
+      <small>⚡ 原型状态演示</small>
+      <div class="nc-demo-btns">
+        <button data-a="ncSimNextDay">模拟到次日（可再进 H5 报名）</button>
+        ${!rec.claimed && !rec.expired && hasIncentive ? '<button data-a="ncSimExpire">模拟超过3天未领（过期）</button>' : ''}
+        <button data-a="ncClearActive">结束并回到挑战赛列表</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+function ncFail() {
+  const rec = ncActive();
+  if (!rec) return challenge();
+  const rule = NC_RULES[rec.ruleId];
+  const sku = NC_SKUS[rec.skuId];
+  return `<article class="page nc-result-page fail">
+    <div style="width:100%"><header class="toolbar">${B('ncBackLobby',icon('back'),'circle','aria-label="返回挑战赛列表"')}<h1>挑战失败</h1></header></div>
+    <div class="nc-trophy-art">${ncTrophyArtwork(true)}</div>
+    <h2 style="font-size:22px;margin:0 0 6px">很遗憾，本次挑战未达标</h2>
+    <p class="muted" style="margin:0">${rec.failReason || (rule.continuous ? '连续打卡中断且剩余天数不足以完成目标' : '挑战窗口期已结束，未满规定打卡天数')}</p>
+    <div class="nc-result-box">
+      <div class="nc-result-row"><span>挑战规则</span><b>${rule.name}</b></div>
+      <div class="nc-result-row"><span>最终进度</span><b>${rec.checkedDays.length} / ${rule.needDays} 天</b></div>
+      <div class="nc-result-row"><span>会员权益</span><b style="color:#5eead4">已购 ${sku.name} 权益继续有效</b></div>
+    </div>
+    <button class="nc-cta-btn" style="background:linear-gradient(100deg,#6c80ff,#4f46e5)" data-a="ncClearActive">重新参与其他挑战</button>
+    <div class="nc-demo-panel" style="width:100%;margin-top:16px;text-align:left">
+      <small>⚡ 原型状态演示</small>
+      <div class="nc-demo-btns">
+        <button data-a="ncSimNextDay">模拟到次日（可再进 H5 报名）</button>
+        <button data-a="ncClearActive">重置并回到挑战赛列表</button>
+      </div>
+    </div>
+  </article>`;
 }
 
 function museumTrip() {
@@ -978,7 +1572,7 @@ function monitorSheet(){
  return `<section class="section today-picks"><div class="heading"><h2>今日专属推荐</h2></div><div class="rail today-rail">${todayPicks().slice(0,4).map(monitorPickCard).join('')}</div></section>${nearSection()}${privatePicksSection()}${effectSection('听你所需')}<section class="section monitor-categories"><h2>更多内容</h2><div class="rail">${types.map((type,i)=>`<button class="category-tile" data-a="monitorCategory" data-value="${type}">${artwork(keys[i][0])}<span><strong>${type}</strong><small>${tracks.filter(t=>t.type===type&&!t.series).length}个音频</small><i>⌄</i></span></button>`).join('')}</div></section>`;
 }
 
-function renderModal(){renderNoiseBar();const entering=!!S.modal&&modal.dataset.kind!==S.modal;modal.dataset.kind=S.modal;app.inert=!!S.modal;if(!S.modal){modal.innerHTML='';return}let title='',body='',full=false,t=get(S.playerTrack);if(S.modal==='more'){title='';body=morePage();full=true}else if(S.modal==='monitorAudio'){body=monitorSheet();full=true}else if(S.modal==='monitorTimer'){title='定时播放';body=`<p class="muted">时间到后停止音频，睡眠监测继续。</p>${chips(['关闭','15','30','45','60','自定义'],S.timer?String(S.timer):'关闭','timer')}${S.customTimer?'<form id="timer-form" class="custom-time"><input aria-label="自定义分钟" type="number" name="minutes" min="61" max="1440" placeholder="61–1440分钟" required><button type="submit">确定</button></form>':''}` }else if(S.modal==='settings'){title='播放设置';body=`<h3>播放模式</h3>${chips(['单曲一次','单曲循环',...(t.series?['列表一次','列表循环']:[])],S.mode,'mode')}<h3>定时关闭</h3>${chips(['关闭','15','30','45','60','自定义'],S.timer?String(S.timer):'关闭','timer')}${S.customTimer?'<form id="timer-form" class="custom-time"><input aria-label="自定义分钟" type="number" name="minutes" min="61" max="1440" placeholder="61–1440分钟" required><button type="submit">确定</button></form>':''}<p class="muted">${S.timer?'将在 '+S.timer+' 分钟后停止播放':'未设置定时关闭'}</p>`}else if(S.modal==='playlist'){title='播放列表 · '+(t.id==='course'?21:7)+'个音频';body=lessonRows(t)}else if(S.modal==='h5'){title='什么是'+S.tab+'？';body='<div class="empty">类型介绍 H5 尚未完成<br>此处保留页面入口</div>'}else if(S.modal==='alarm'){title='闹钟设置';body=`${chips(['闹钟','任务闹钟','智能闹钟','关闭'],S.alarmKind,'alarmKind')}<form id="alarm-form"><label for="alarm-time">响铃时间</label><input id="alarm-time" name="alarmTime" type="time" value="${S.alarmTime}" required ${S.alarmKind==='关闭'?'disabled':''}>${B('saveAlarm','保存','primary')}</form>`}else {title='提示';body='<p>该功能不在本次原型范围内。</p>'}modal.innerHTML=`<div class="sheet-backdrop"><div class="sheet-scrim" aria-hidden="true"></div><section class="sheet ${full?'full':''} ${S.modal==='more'?'more-sheet':''}" role="dialog" aria-modal="true" aria-label="${title||'选择音频'}"><div class="handle"></div>${(S.modal==='monitorAudio'||S.modal==='more')?'':`<header class="${title?'':'no-title'}">${title?`<h2>${title}</h2>`:''}${B('close','×','circle','aria-label="关闭弹窗"')}</header>`}${body}</section></div>`;fitRecommendViewport(modal);if(entering&&motionEnabled()){modal.querySelector('.sheet').animate([{transform:'translate3d(0,32px,0)',opacity:.85},{transform:'translate3d(0,0,0)',opacity:1}],{duration:400,easing:'cubic-bezier(.16,1,.3,1)'});modal.querySelector('.sheet-scrim').animate([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'})}}
+function renderModal(){renderNoiseBar();const entering=!!S.modal&&modal.dataset.kind!==S.modal;modal.dataset.kind=S.modal;app.inert=!!S.modal;if(!S.modal){modal.innerHTML='';return}let title='',body='',full=false,t=get(S.playerTrack);if(S.modal==='more'){title='';body=morePage();full=true}else if(S.modal==='monitorAudio'){body=monitorSheet();full=true}else if(S.modal==='monitorTimer'){title='定时播放';body=`<p class="muted">时间到后停止音频，睡眠监测继续。</p>${chips(['关闭','15','30','45','60','自定义'],S.timer?String(S.timer):'关闭','timer')}${S.customTimer?'<form id="timer-form" class="custom-time"><input aria-label="自定义分钟" type="number" name="minutes" min="61" max="1440" placeholder="61–1440分钟" required><button type="submit">确定</button></form>':''}` }else if(S.modal==='settings'){title='播放设置';body=`<h3>播放模式</h3>${chips(['单曲一次','单曲循环',...(t.series?['列表一次','列表循环']:[])],S.mode,'mode')}<h3>定时关闭</h3>${chips(['关闭','15','30','45','60','自定义'],S.timer?String(S.timer):'关闭','timer')}${S.customTimer?'<form id="timer-form" class="custom-time"><input aria-label="自定义分钟" type="number" name="minutes" min="61" max="1440" placeholder="61–1440分钟" required><button type="submit">确定</button></form>':''}<p class="muted">${S.timer?'将在 '+S.timer+' 分钟后停止播放':'未设置定时关闭'}</p>`}else if(S.modal==='playlist'){title='播放列表 · '+(t.id==='course'?21:7)+'个音频';body=lessonRows(t)}else if(S.modal==='h5'){title='什么是'+S.tab+'？';body='<div class="empty">类型介绍 H5 尚未完成<br>此处保留页面入口</div>'}else if(S.modal==='alarm'){title='闹钟设置';body=`${chips(['闹钟','任务闹钟','智能闹钟','关闭'],S.alarmKind,'alarmKind')}<form id="alarm-form"><label for="alarm-time">响铃时间</label><input id="alarm-time" name="alarmTime" type="time" value="${S.alarmTime}" required ${S.alarmKind==='关闭'?'disabled':''}>${B('saveAlarm','保存','primary')}</form>`}else if(S.modal==='ncPay'){const sk=NC_SKUS[S.ncPaySkuId||'5198'],rl=NC_RULES[sk.ruleId];title='确认报名支付';body=`<div class="nc-retain-card"><strong>${sk.name} · ¥${sk.price}</strong><p>绑定挑战规则 #${rl.id}（${rl.totalDays}天${rl.continuous?'连续':'累计'}打卡${rl.needDays}天）<br>支付成功后自动进入固定打卡页，报名前行为不计入打卡。</p></div><div style="display:flex;gap:10px;margin-top:16px">${B('ncCancelPay','取消支付','mc-map-btn','style="flex:1;padding:12px;border-radius:20px;text-align:center"')}${B('ncConfirmPay','确认支付 ¥'+sk.price,'primary','style="flex:1"')}</div>`}else if(S.modal==='ncCancelRetain'){const sk=NC_SKUS[S.ncPaySkuId||'5198'];title='真的要放弃挑战机会吗？';body=`${ncRetainArtwork('取消挽留 · 取消支付触发','达标即可享专属奖励','完成打卡就能领福利，现在继续立省到底')}<div class="nc-retain-card"><strong>${sk.name} · ¥${sk.price}</strong><p>立即完成支付即可激活挑战并解锁会员权益。</p></div><div style="display:flex;gap:10px;margin-top:16px">${B('close','残忍离开','mc-map-btn','style="flex:1;padding:12px;border-radius:20px;text-align:center"')}${B('ncConfirmPay','继续支付 ¥'+sk.price,'primary','style="flex:1"')}</div>`}else if(S.modal==='ncCloseRetain'){const pg=NC_PAGES.find(p=>p.id===S.ncPageId)||NC_PAGES[0],sk=NC_SKUS[S.ncSkuId||pg.skus[0]];title='等等，福利即将失效';body=`${ncRetainArtwork('关闭挽留 · 退出页面触发',pg.title,'退出将错失本次打卡返现/赠会员名额')}<div class="nc-retain-card"><strong>${sk.name} · ¥${sk.price}</strong><p>确定要放弃参与本次挑战吗？</p></div><div style="display:flex;gap:10px;margin-top:16px">${B('ncForceLeave','确认退出','mc-map-btn','style="flex:1;padding:12px;border-radius:20px;text-align:center"')}${B('ncStartPay','立即报名 ¥'+sk.price,'primary','style="flex:1"')}</div>`}else if(S.modal==='ncFullscreenDemo'){const sk=NC_SKUS['5169'],rl=NC_RULES[sk.ruleId];title='全屏弹窗（直接拉起挑战赛 SKU）';body=`<div class="nc-hero-card" style="background:linear-gradient(135deg,#4f46e5,#0ea5e9);margin-bottom:12px"><small>站内全屏弹窗 · 不经 H5 报名页</small><h2>${rl.name}</h2><p>直接拉起 SKU ${sk.id}（¥${sk.price}），支付后自动读取关联规则 #${rl.id} 进入固定打卡页！</p></div>${B('ncFullscreenPay','¥'+sk.price+' 立即拉起支付（全屏直购）','primary')}`}else {title='提示';body='<p>该功能不在本次原型范围内。</p>'}modal.innerHTML=`<div class="sheet-backdrop"><div class="sheet-scrim" aria-hidden="true"></div><section class="sheet ${full?'full':''} ${S.modal==='more'?'more-sheet':''}" role="dialog" aria-modal="true" aria-label="${title||'选择音频'}"><div class="handle"></div>${(S.modal==='monitorAudio'||S.modal==='more')?'':`<header class="${title?'':'no-title'}">${title?`<h2>${title}</h2>`:''}${B('close','×','circle','aria-label="关闭弹窗"')}</header>`}${body}</section></div>`;fitRecommendViewport(modal);if(entering&&motionEnabled()){modal.querySelector('.sheet').animate([{transform:'translate3d(0,32px,0)',opacity:.85},{transform:'translate3d(0,0,0)',opacity:1}],{duration:400,easing:'cubic-bezier(.16,1,.3,1)'});modal.querySelector('.sheet-scrim').animate([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'})}}
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function starLayer(){
   const rnd=mulberry32(20261031);let out='';
@@ -997,7 +1591,8 @@ function mountStars(){
 }
 function render(){let fn = {
   home, audio, search, intro, player, history:collection, favorites:collection,
-  monitor, brainIntro, challenge, museumTrip, challengeCalendar, stampAlbum
+  monitor, brainIntro, challenge, museumTrip, challengeCalendar, stampAlbum,
+  ncEnroll, ncCheckin, ncSuccess, ncFail
 };
 const enteringPlayer = S.page === 'player' && !app.querySelector('.player');
 app.innerHTML=(fn[S.page]||home)();
@@ -1018,8 +1613,8 @@ function updateRecommender(scope=app){replaceSection(scope,'.private-picks',priv
 function updateEffectSection(scope=app){replaceSection(scope,'.effect-section',effectSection('听你所需'))}
 function duration(){let t=get(S.playerTrack);return t.series?(9+S.episode%4*3)*60:t.duration}
 function record(id){S.history=[id,...S.history.filter(x=>x!==id)].slice(0,40);save('history',S.history)}
-function play(id,episode=0){if(get(id).type==='白噪音'){if(S.playerTrack!==id)S.position=0;S.playerTrack=id;S.playing=true;S.miniNoise=true;S.mode='单曲循环';record(id);renderNoiseBar();return}S.miniNoise=true;let t=get(id),changed=S.playerTrack!==id;if(changed||S.episode!==episode)S.position=0;if(changed)S.mode=t.series?'列表一次':'单曲一次';if(S.position>=duration())S.position=0;S.playerTrack=id;S.episode=episode;S.playing=true;record(id);PlayerScene.start();if(S.page!=='player')go('player');else{S.modal='';render()}}
-function execute(a,e){switch(a){case'previewPlayer':go('intro',{track:'t2-1',fromMonitor:false});break;case'clearQuery':S.query='';S.searched=false;render();break;case'rankSlide':{let rail=$('.rank-scroll');rail.scrollTo({left:Number(e.dataset.index)*(rail.firstElementChild.getBoundingClientRect().width+16),behavior:'smooth'});break}case'home':go('home',{fromMonitor:false});break;case'audio':go('audio',{tab:'推荐',fromMonitor:false});break;case'back':back();break;case'tab':switchTab(e.dataset.value);break;case'collectionTab':switchCollectionTab(e.dataset.value);break;case'search':go('search',{query:'',searched:false});break;case'history':go('history');break;case'favorites':go('favorites');break;case'more':openMore(e.dataset.title,e.dataset.ids.split(','));break;case'intro':openAudio(e.dataset.id);break;case'stopNoise':S.playing=false;S.miniNoise=false;renderNoiseBar();break;case'openPlayer':go('player');break;case'storyRefresh':S.storyBatch++;redraw();break;case'play':play(e.dataset.id);break;case'unlock':toast('原型演示：开通会员后即可收听');break;case'lesson':play(e.dataset.id,Number(e.dataset.episode));break;case'switchScene':toast('已切换到' + PlayerScene.switchScene());break;case'toggle':S.playing=!S.playing;if(S.playing){if(S.position>=duration())S.position=0;record(S.playerTrack)}if(S.page==='player'){e.innerHTML=icon(S.playing?'pause':'play',!S.playing);PlayerScene.sync()}else redraw();break;case'favorite':{let id=S.page==='player'?S.playerTrack:S.track;S.favs=S.favs.includes(id)?S.favs.filter(x=>x!==id):[id,...S.favs];save('favorites',S.favs);if(S.page==='player'){e.setAttribute('aria-pressed',String(S.favs.includes(id)));e.setAttribute('aria-label',S.favs.includes(id)?'取消收藏':'收藏');e.innerHTML=icon('heart',S.favs.includes(id))}else redraw();break}case'expand':S.expanded=!S.expanded;redraw();break;case'close':closeModal();break;case'h5':if(S.tab==='深睡眠脑波')openBrainH5(e);else{S.modal='h5';renderModal()}break;case'monitorTimer':case'settings':case'playlist':case'alarm':S.modal=a;S.customTimer=false;renderModal();break;case'mode':S.mode=e.dataset.value;renderModal();break;case'timer':if(e.dataset.value==='自定义'){S.customTimer=true;renderModal()}else{setTimer(e.dataset.value==='关闭'?0:Number(e.dataset.value));renderModal()}break;case'filterType':case'filterSleep':S[a]=e.dataset.value;updateRecommender(e.closest('#modal')?modal:app);break;case'sleepChoice':{const scope=e.closest('#modal')?modal:app;clearTimeout(S.stepTimer);S.filterSleep=e.dataset.value;S.filterType='';clearRecommendation();updateRecommender(scope);S.stepTimer=setTimeout(()=>{S.recommendStep='type';if(scope.isConnected)slideRecommendStep(scope,'type',()=>{if(scope.isConnected)updateRecommender(scope)})},260);break;}case'typeChoice':{S.recommendStep='type';S.filterType=e.dataset.value;startRecommendation(e.closest('#modal')?modal:app);break;}case'resetRecommend':{const scope=e.closest('#modal')?modal:app;clearTimeout(S.recommendTimer);clearTimeout(S.stepTimer);const track=scope.querySelector('.recommend-track');const reversing=!!(track&&track.classList.contains('show-type'));S.recommended=null;S.recommendIndex=0;S.loading=false;S.recommendStep='sleep';S.filterType='';S.filterSleep='';S.resultType='';S.resultSleep='';if(reversing){scope.querySelector('.recommender')?.classList.add('recommend-resetting');slideRecommendStep(scope,'sleep',()=>{if(scope.isConnected)updateRecommender(scope)})}else updateRecommender(scope);break;}case'nearTab':S.nearTab=e.dataset.value==='favorites'?'favorites':'recent';updateNear(e.closest('#modal')?modal:app);break;case'effect':S.effect=e.dataset.value;updateEffectSection(e.closest('#modal')?modal:app);break;case'noise':S.noise=e.dataset.value;redraw();break;case'recommend':{const selectedType=S.filterType,selectedSleep=S.filterSleep,scope=e.closest('#modal')?modal:app;clearRecommendation();S.loading=true;updateRecommender(scope);S.recommendTimer=setTimeout(()=>{let pool=tracks.filter(t=>!t.series&&(selectedType==='不限'||t.type===selectedType));let effect={'入睡困难':'快速入睡','睡眠浅':'提升深睡','容易早醒':'陪伴入眠','夜间易醒':'遮蔽杂音','睡前焦虑':'舒缓心绪'}[selectedSleep];pool.sort((a,b)=>Number(b.effect===effect)-Number(a.effect===effect));S.resultType=selectedType;S.resultSleep=selectedSleep;S.recommended=pool.slice(0,3).map(t=>t.id);S.recommendIndex=0;S.loading=false;updateRecommender(scope)},850);break}case'nextRecommendation':if(S.recommended?.length&&!S.loading){const scope=e.closest('#modal')?modal:app;clearTimeout(S.recommendTimer);S.loading=true;updateRecommender(scope);S.recommendTimer=setTimeout(()=>{S.recommendIndex=(S.recommendIndex+1)%S.recommended.length;S.loading=false;updateRecommender(scope)},700)}break;case'pickBySleep':(e.closest('.sheet')||app).querySelector('.effect-section')?.scrollIntoView({behavior:motionEnabled()?'smooth':'auto',block:'start'});break;case'refresh':S.refresh++;redraw();toast('已为你换一组推荐');break;case'keyword':searchFor(e.dataset.value);break;case'deleteHistory':S.searchHistory=S.searchHistory.filter(t=>t!==e.dataset.value);save('search',S.searchHistory);redraw();break;case'clearHistory':S.searchHistory=[];save('search',[]);redraw();break;case'alarmKind':S.alarmTime=$('#alarm-time')?.value||S.alarmTime;S.alarmKind=e.dataset.value;renderModal();break;case'saveAlarm':S.alarmTime=$('#alarm-time')?.value||S.alarmTime;S.modal='';redraw();break;case'monitorPlay':{const id=e.dataset.id;if(id===S.playerTrack)S.playing=!S.playing;else{S.playerTrack=id;S.position=0;S.playing=true;S.mode='单曲一次'}S.miniNoise=true;if(S.playing)record(id);redraw();break}case'monitor':if(S.monitorStart&&S.stack.some(item=>item.page==='monitor'))returnToMonitor();else{if(!S.monitorStart)S.monitorStart=Date.now();go('monitor')}break;case'monitorAudio':S.modal='monitorAudio';renderModal();break;case'monitorCategory':go('audio',{tab:e.dataset.value,fromMonitor:true});break;case'returnMonitor':returnToMonitor();break;case'endMonitor':finishMuseumReport();resetRecommendModule();clearRecommendation();S.monitorIds=[];S.monitorStart=0;S.playing=false;S.miniNoise=false;S.fromMonitor=false;S.stack=[];transitionPage(()=>{S.page='home';S.modal='';render();app.scrollTop=0},-1);toast('监测已结束（原型模拟）');break;case'plans':openMore('专属定制计划',['course','course2']);break;
+function play(id,episode=0){ncRecordInAppBehavior('audio');if(get(id).type==='白噪音'){if(S.playerTrack!==id)S.position=0;S.playerTrack=id;S.playing=true;S.miniNoise=true;S.mode='单曲循环';record(id);renderNoiseBar();return}S.miniNoise=true;let t=get(id),changed=S.playerTrack!==id;if(changed||S.episode!==episode)S.position=0;if(changed)S.mode=t.series?'列表一次':'单曲一次';if(S.position>=duration())S.position=0;S.playerTrack=id;S.episode=episode;S.playing=true;record(id);PlayerScene.start();if(S.page!=='player')go('player');else{S.modal='';render()}}
+function execute(a,e){switch(a){case'previewPlayer':go('intro',{track:'t2-1',fromMonitor:false});break;case'clearQuery':S.query='';S.searched=false;render();break;case'rankSlide':{let rail=$('.rank-scroll');rail.scrollTo({left:Number(e.dataset.index)*(rail.firstElementChild.getBoundingClientRect().width+16),behavior:'smooth'});break}case'home':go('home',{fromMonitor:false});break;case'audio':go('audio',{tab:'推荐',fromMonitor:false});break;case'back':back();break;case'tab':switchTab(e.dataset.value);break;case'collectionTab':switchCollectionTab(e.dataset.value);break;case'search':go('search',{query:'',searched:false});break;case'history':go('history');break;case'favorites':go('favorites');break;case'more':openMore(e.dataset.title,e.dataset.ids.split(','));break;case'intro':openAudio(e.dataset.id);break;case'stopNoise':S.playing=false;S.miniNoise=false;renderNoiseBar();break;case'openPlayer':go('player');break;case'storyRefresh':S.storyBatch++;redraw();break;case'play':play(e.dataset.id);break;case'unlock':toast('原型演示：开通会员后即可收听');break;case'lesson':play(e.dataset.id,Number(e.dataset.episode));break;case'switchScene':toast('已切换到' + PlayerScene.switchScene());break;case'toggle':S.playing=!S.playing;if(S.playing){if(S.position>=duration())S.position=0;record(S.playerTrack)}else{ncRecordInAppBehavior('audio')}if(S.page==='player'){e.innerHTML=icon(S.playing?'pause':'play',!S.playing);PlayerScene.sync()}else redraw();break;case'favorite':{let id=S.page==='player'?S.playerTrack:S.track;S.favs=S.favs.includes(id)?S.favs.filter(x=>x!==id):[id,...S.favs];save('favorites',S.favs);if(S.page==='player'){e.setAttribute('aria-pressed',String(S.favs.includes(id)));e.setAttribute('aria-label',S.favs.includes(id)?'取消收藏':'收藏');e.innerHTML=icon('heart',S.favs.includes(id))}else redraw();break}case'expand':S.expanded=!S.expanded;redraw();break;case'close':closeModal();break;case'h5':if(S.tab==='深睡眠脑波')openBrainH5(e);else{S.modal='h5';renderModal()}break;case'monitorTimer':case'settings':case'playlist':case'alarm':S.modal=a;S.customTimer=false;renderModal();break;case'mode':S.mode=e.dataset.value;renderModal();break;case'timer':if(e.dataset.value==='自定义'){S.customTimer=true;renderModal()}else{setTimer(e.dataset.value==='关闭'?0:Number(e.dataset.value));renderModal()}break;case'filterType':case'filterSleep':S[a]=e.dataset.value;updateRecommender(e.closest('#modal')?modal:app);break;case'sleepChoice':{const scope=e.closest('#modal')?modal:app;clearTimeout(S.stepTimer);S.filterSleep=e.dataset.value;S.filterType='';clearRecommendation();updateRecommender(scope);S.stepTimer=setTimeout(()=>{S.recommendStep='type';if(scope.isConnected)slideRecommendStep(scope,'type',()=>{if(scope.isConnected)updateRecommender(scope)})},260);break;}case'typeChoice':{S.recommendStep='type';S.filterType=e.dataset.value;startRecommendation(e.closest('#modal')?modal:app);break;}case'resetRecommend':{const scope=e.closest('#modal')?modal:app;clearTimeout(S.recommendTimer);clearTimeout(S.stepTimer);const track=scope.querySelector('.recommend-track');const reversing=!!(track&&track.classList.contains('show-type'));S.recommended=null;S.recommendIndex=0;S.loading=false;S.recommendStep='sleep';S.filterType='';S.filterSleep='';S.resultType='';S.resultSleep='';if(reversing){scope.querySelector('.recommender')?.classList.add('recommend-resetting');slideRecommendStep(scope,'sleep',()=>{if(scope.isConnected)updateRecommender(scope)})}else updateRecommender(scope);break;}case'nearTab':S.nearTab=e.dataset.value==='favorites'?'favorites':'recent';updateNear(e.closest('#modal')?modal:app);break;case'effect':S.effect=e.dataset.value;updateEffectSection(e.closest('#modal')?modal:app);break;case'noise':S.noise=e.dataset.value;redraw();break;case'recommend':{const selectedType=S.filterType,selectedSleep=S.filterSleep,scope=e.closest('#modal')?modal:app;clearRecommendation();S.loading=true;updateRecommender(scope);S.recommendTimer=setTimeout(()=>{let pool=tracks.filter(t=>!t.series&&(selectedType==='不限'||t.type===selectedType));let effect={'入睡困难':'快速入睡','睡眠浅':'提升深睡','容易早醒':'陪伴入眠','夜间易醒':'遮蔽杂音','睡前焦虑':'舒缓心绪'}[selectedSleep];pool.sort((a,b)=>Number(b.effect===effect)-Number(a.effect===effect));S.resultType=selectedType;S.resultSleep=selectedSleep;S.recommended=pool.slice(0,3).map(t=>t.id);S.recommendIndex=0;S.loading=false;updateRecommender(scope)},850);break}case'nextRecommendation':if(S.recommended?.length&&!S.loading){const scope=e.closest('#modal')?modal:app;clearTimeout(S.recommendTimer);S.loading=true;updateRecommender(scope);S.recommendTimer=setTimeout(()=>{S.recommendIndex=(S.recommendIndex+1)%S.recommended.length;S.loading=false;updateRecommender(scope)},700)}break;case'pickBySleep':(e.closest('.sheet')||app).querySelector('.effect-section')?.scrollIntoView({behavior:motionEnabled()?'smooth':'auto',block:'start'});break;case'refresh':S.refresh++;redraw();toast('已为你换一组推荐');break;case'keyword':searchFor(e.dataset.value);break;case'deleteHistory':S.searchHistory=S.searchHistory.filter(t=>t!==e.dataset.value);save('search',S.searchHistory);redraw();break;case'clearHistory':S.searchHistory=[];save('search',[]);redraw();break;case'alarmKind':S.alarmTime=$('#alarm-time')?.value||S.alarmTime;S.alarmKind=e.dataset.value;renderModal();break;case'saveAlarm':S.alarmTime=$('#alarm-time')?.value||S.alarmTime;S.modal='';redraw();break;case'monitorPlay':{const id=e.dataset.id;if(id===S.playerTrack)S.playing=!S.playing;else{S.playerTrack=id;S.position=0;S.playing=true;S.mode='单曲一次'}S.miniNoise=true;if(S.playing)record(id);redraw();break}case'monitor':if(S.monitorStart&&S.stack.some(item=>item.page==='monitor'))returnToMonitor();else{if(!S.monitorStart)S.monitorStart=Date.now();go('monitor')}break;case'monitorAudio':S.modal='monitorAudio';renderModal();break;case'monitorCategory':go('audio',{tab:e.dataset.value,fromMonitor:true});break;case'returnMonitor':returnToMonitor();break;case'endMonitor':finishMuseumReport();ncRecordInAppBehavior('monitor_and_report');resetRecommendModule();clearRecommendation();S.monitorIds=[];S.monitorStart=0;S.playing=false;S.miniNoise=false;S.fromMonitor=false;S.stack=[];transitionPage(()=>{S.page='home';S.modal='';render();app.scrollTop=0},-1);toast('监测已结束（原型模拟）');break;case'plans':openMore('专属定制计划',['course','course2']);break;
 case 'quick':
   if (e.dataset.value === '挑战赛') openMuseumChallenge();
   else if (e.dataset.value === '助眠声音') go('audio',{tab:'推荐'});
@@ -1096,6 +1691,204 @@ case 'mcHistory':
 case 'mcStamp':
   void stampTonight();
   break;
+case 'ncOpenLobby':
+  openMuseumChallenge();
+  break;
+case 'ncBackLobby':
+  ncReturnToChallengeList();
+  break;
+case 'ncOpenPage': {
+  const pid = Number(e.dataset.id);
+  const pg = NC_PAGES.find(p => p.id === pid) || NC_PAGES[0];
+  const firstRuleId = NC_SKUS[pg.skus[0]].ruleId;
+  const rec = ncRecordByRule(firstRuleId);
+  S.ncRetainShownOnce = false;
+  const canReEnroll = !!(rec && (rec.status === 'success' || rec.status === 'failed') && rec.nextDayPassed);
+  if (rec && !canReEnroll) {
+    if (S.playing) ncRecordInAppBehavior('audio');
+    S.ncActiveRuleId = firstRuleId;
+    go('ncCheckin');
+  } else {
+    go('ncEnroll', { ncPageId: pg.id, ncSkuId: pg.skus[0], ncRuleOpen: false });
+  }
+  break;
+}
+case 'ncPickSku':
+  S.ncSkuId = e.dataset.id;
+  redraw();
+  break;
+case 'ncToggleRuleBox':
+  S.ncRuleOpen = !S.ncRuleOpen;
+  redraw();
+  break;
+case 'ncLeaveEnroll': {
+  const pg = NC_PAGES.find(p => p.id === S.ncPageId) || NC_PAGES[0];
+  if (pg.closeRetain && !S.ncRetainShownOnce) {
+    S.ncRetainShownOnce = true;
+    S.modal = 'ncCloseRetain';
+    renderModal();
+  } else {
+    ncReturnToChallengeList();
+  }
+  break;
+}
+case 'ncForceLeave':
+  S.modal = '';
+  ncReturnToChallengeList();
+  break;
+case 'ncStartPay': {
+  const pg = NC_PAGES.find(p => p.id === S.ncPageId) || NC_PAGES[0];
+  const targetSkuId = (S.ncSkuId && pg.skus.includes(S.ncSkuId)) ? S.ncSkuId : pg.skus[0];
+  const targetRuleId = NC_SKUS[targetSkuId].ruleId;
+  const existed = ncRecordByRule(targetRuleId);
+  if (existed && existed.status === 'ongoing') {
+    S.ncActiveRuleId = targetRuleId;
+    S.modal = '';
+    go('ncCheckin');
+    break;
+  }
+  S.ncPaySkuId = targetSkuId;
+  S.ncPaySource = '挑战赛 H5 报名页';
+  S.modal = 'ncPay';
+  renderModal();
+  break;
+}
+case 'ncOpenFullscreenDemo':
+  S.modal = 'ncFullscreenDemo';
+  renderModal();
+  break;
+case 'ncFullscreenPay':
+  S.ncPaySkuId = '5169';
+  S.ncPaySource = '全屏弹窗直购';
+  ncEnrollWithSku('5169', '全屏弹窗直购');
+  break;
+case 'ncCancelPay': {
+  const pg = NC_PAGES.find(p => p.id === S.ncPageId) || NC_PAGES[0];
+  if (pg.cancelRetain) {
+    S.modal = 'ncCancelRetain';
+    renderModal();
+  } else {
+    S.modal = '';
+    renderModal();
+  }
+  break;
+}
+case 'ncConfirmPay':
+  ncEnrollWithSku(S.ncPaySkuId || '5198', S.ncPaySource || '挑战赛 H5 报名页');
+  break;
+case 'ncSimDay': {
+  const list = ncReadRecords();
+  const ongoing = list.filter(r => r.status === 'ongoing');
+  if (!ongoing.length) break;
+  let winCount = 0;
+  ongoing.forEach(r => {
+    r.todayTasks = { report: true, monitor: true, audio: true };
+    const res = ncAdvanceDayIfComplete(r);
+    if (res === 'success') winCount++;
+  });
+  ncSaveRecords(list);
+  const cur = ncActive();
+  if (cur && cur.status === 'success') {
+    toast(ongoing.length > 1 ? `🎉 本次任务同步完成 ${ongoing.length} 个挑战赛今日打卡，当前挑战已达标！` : '🎉 挑战达标！已进入挑战成功页');
+    render();
+  } else {
+    toast(ongoing.length > 1 ? `✓ 站内一次任务同步计入 ${ongoing.length} 个进行中的挑战赛（+1天）` : `✓ 模拟打卡成功（${cur.checkedDays.length}/${NC_RULES[cur.ruleId].needDays} 天）`);
+    redraw();
+  }
+  break;
+}
+case 'ncSimWin': {
+  const rec = ncActive();
+  if (!rec) break;
+  const rule = NC_RULES[rec.ruleId];
+  rec.checkedDays = Array.from({ length: rule.needDays }, (_, i) => i + 1);
+  rec.status = 'success';
+  rec.completedAt = Date.now();
+  ncUpsertRecord(rec);
+  toast('🎉 已达标进入挑战成功页（3 天内可领取奖励）');
+  render();
+  break;
+}
+case 'ncSimAudioSync': {
+  const list = ncReadRecords();
+  const ongoing = list.filter(r => r.status === 'ongoing');
+  if (!ongoing.length) break;
+  const audioMatched = ongoing.filter(r => (NC_RULES[r.ruleId]?.modes || []).includes('听音频'));
+  if (!audioMatched.length) {
+    toast('当前进行中的挑战未包含「听音频」任务，无需同步');
+    break;
+  }
+  ncRecordInAppBehavior('audio');
+  redraw();
+  break;
+}
+case 'ncSimInterrupt': {
+  const rec = ncActive();
+  if (!rec) break;
+  const rule = NC_RULES[rec.ruleId];
+  if (rule.continuous) {
+    rec.status = 'failed';
+    rec.failReason = '睡眠监测过程中 APP 被系统杀死导致意外中断，按规则统一判定为本次打卡失败（连续打卡已中断）';
+    ncUpsertRecord(rec);
+    toast('睡眠监测意外中断：按规则统一判定为打卡失败');
+    render();
+  } else {
+    toast('睡眠监测意外中断：本次打卡判定失败（不计入今日进度，次日 14:00 截单）');
+  }
+  break;
+}
+case 'ncSimFail': {
+  const rec = ncActive();
+  if (!rec) break;
+  rec.status = 'failed';
+  rec.failReason = '';
+  ncUpsertRecord(rec);
+  toast('已模拟挑战失败状态');
+  render();
+  break;
+}
+case 'ncClaimReward': {
+  const rec = ncActive();
+  if (!rec || rec.status !== 'success' || rec.claimed || rec.expired) break;
+  const rule = NC_RULES[rec.ruleId];
+  const sku = NC_SKUS[rec.skuId];
+  if (rule.incentiveType === '全额退款' || rule.incentiveType === '全额退款 + 赠送会员') {
+    rec.ticketNo = 'TK-' + String(Date.now()).slice(-6);
+  }
+  if (rule.incentiveType === '赠送会员' || rule.incentiveType === '全额退款 + 赠送会员') {
+    rec.giftGranted = (rule.giftMap && rule.giftMap[sku.id]) || '绑定赠送会员 SKU';
+  }
+  rec.claimed = true;
+  ncUpsertRecord(rec);
+  toast(rec.ticketNo ? `奖励已领取！已自动生成退款工单 ${rec.ticketNo}` : '奖励已领取！赠送会员已到账');
+  render();
+  break;
+}
+case 'ncSimNextDay': {
+  const rec = ncActive();
+  if (!rec || (rec.status !== 'success' && rec.status !== 'failed')) break;
+  rec.nextDayPassed = true;
+  ncUpsertRecord(rec);
+  toast('已模拟到次日：现在点击该挑战 H5 可再次报名开启新一轮');
+  ncReturnToChallengeList();
+  break;
+}
+case 'ncSimExpire': {
+  const rec = ncActive();
+  if (!rec) break;
+  rec.expired = true;
+  ncUpsertRecord(rec);
+  toast('已模拟超过 3 天领奖有效期（奖励失效）');
+  render();
+  break;
+}
+case 'ncClearActive': {
+  const rec = ncActive();
+  if (rec) ncRemoveRecord(rec.ruleId);
+  toast('已重置本条挑战状态');
+  ncReturnToChallengeList();
+  break;
+}
 case'share':toast('原型演示：分享入口');break;case'report':case'profile':toast('该页面不在本次原型范围内');break;}}
 function searchFor(q){q=q.trim();if(!q){toast('请输入搜索内容');return}S.query=q;S.searched=true;S.searchHistory=[q,...S.searchHistory.filter(x=>x!==q)].slice(0,10);save('search',S.searchHistory);render()}
 function setTimer(n){S.timer=n;S.timerEnd=n?Date.now()+n*60000:0;S.customTimer=false;}
@@ -1104,7 +1897,7 @@ document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='sear
 document.addEventListener('input',e=>{if(e.target.id==='progress'){S.position=Number(e.target.value);$('#elapsed').textContent=fmt(S.position);e.target.style.setProperty('--progress',S.position/duration()*100+'%')}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modal)closeModal();const tab=e.target.closest('[data-a="collectionTab"]');if(tab&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const value=e.key==='ArrowLeft'||e.key==='Home'?'favorites':'history';switchCollectionTab(value);app.querySelector(`[data-a="collectionTab"][data-value="${value}"]`)?.focus({preventScroll:true})}});
 let last=Date.now();setInterval(()=>{let now=Date.now(),delta=(now-last)/1000;last=now;if(S.playing){S.position+=delta;if(S.position>=duration()){let t=get(S.playerTrack),max=t.id==='course'?21:7;if(S.mode==='单曲循环')S.position=0;else if(t.series&&(S.mode==='列表一次'||S.mode==='列表循环')){if(S.episode<max-1){S.episode++;S.position=0}else if(S.mode==='列表循环'){S.episode=0;S.position=0}else{S.position=duration();S.playing=false}}else{S.position=duration();S.playing=false}if(S.page==='player'||S.page==='monitor')redraw();else renderNoiseBar()}}if(S.timerEnd&&now>=S.timerEnd){S.playing=false;setTimer(0);toast('定时已到，播放已停止');if(S.page==='player'||S.page==='monitor')redraw();else renderNoiseBar()}if($('#progress')){$('#progress').value=S.position;$('#progress').style.setProperty('--progress',S.position/duration()*100+'%')};if($('#elapsed'))$('#elapsed').textContent=fmt(S.position);if($('#monitor-time'))$('#monitor-time').textContent=monitorDuration((now-S.monitorStart)/1000);if($('#monitor-clock'))$('#monitor-clock').textContent=new Date(now).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});document.querySelectorAll('[data-monitor-elapsed]').forEach(el=>el.textContent=fmtElapsed(el.dataset.monitorElapsed===S.playerTrack?S.position:0));document.querySelectorAll('[data-monitor-progress]').forEach(el=>el.style.width=(el.dataset.monitorProgress===S.playerTrack?S.position/duration()*100:0)+'%')},500);
-$('#shortcuts').innerHTML=[['previewPlayer','播放器演示'],['home','首页'],['audio','助眠推荐'],['search','搜索'],['monitor','睡眠监测'],['history','历史播放'],['favorites','收藏']].map(([a,t])=>B(a,t)).join('')+types.map(t=>B('monitorlessCategory',t,'',`data-value="${t}"`)).join('');document.addEventListener('click',e=>{let b=e.target.closest('[data-a="monitorlessCategory"]');if(b)go('audio',{tab:b.dataset.value,fromMonitor:false})});
+$('#shortcuts').innerHTML=[['previewPlayer','播放器演示'],['home','首页'],['ncOpenLobby','挑战赛（新）'],['audio','助眠推荐'],['search','搜索'],['monitor','睡眠监测'],['history','历史播放'],['favorites','收藏']].map(([a,t])=>B(a,t)).join('')+types.map(t=>B('monitorlessCategory',t,'',`data-value="${t}"`)).join('');document.addEventListener('click',e=>{let b=e.target.closest('[data-a="monitorlessCategory"]');if(b)go('audio',{tab:b.dataset.value,fromMonitor:false})});
 render();
 
 function seriesSection(){let list=tracks.filter(t=>t.series);return `<section class="section"><div class="heading"><h2>精选系列课</h2></div><div class="rail">${list.map(t=>`<button class="series-card" data-track="${t.id}"><div class="series-copy"><strong>${t.title}</strong><p>慢慢放松身心<br>找回安稳的睡前时光</p><div><span>${t.id==='course'?'21':'7'}节</span><span>${t.type==='助眠冥想'?'冥想':'脑波'}</span></div></div><div class="series-art">${artwork(t.art)}</div></button>`).join('')}</div></section>`}
