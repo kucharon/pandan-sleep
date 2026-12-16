@@ -1318,9 +1318,9 @@ const NC_RULES = {
     audioMin: 0,
     checkInStart: '',
     checkInEnd: '',
-    incentiveType: '全额退款',
+    incentiveType: '领取会员 / 全额退款（二选一）',
     giftMap: {},
-    ruleCopy: '1. 报名成功后即开启 10 天挑战窗口期（仅统计报名成功之后产生的站内行为，每日 00:00 刷新）；\n2. 须在当日 23:59 前开启睡眠监测并于次日 14:00 前正常结束产出睡眠报告，按开启日归属打卡（监测中被系统杀死等意外中断统一判定为本次打卡失败）；\n3. 窗口期内任意连续 5 天达标后，3 天内点击「领取奖励」自动生成全额退款工单进入审核打款。'
+    ruleCopy: '1. 挑战周期统一从报名次日 00:00 起算第 1 天（报名当晚即可开启睡眠监测，次日起床进入 H5 打卡）；\n2. 10 天窗口期内任意连续 5 天在站内产出有效睡眠报告，并须于当日 23:59 前进入本页点击「打卡」按钮才算完成（监测意外中断统一判失败）；\n3. 挑战成功后 3 天内可在「领取会员（按所购同 SKU 新建 0 元订单）」与「全额退款（自动生成退款工单）」中二选一。'
   },
   1002: {
     id: 1002,
@@ -1333,9 +1333,9 @@ const NC_RULES = {
     audioMin: 20,
     checkInStart: '',
     checkInEnd: '',
-    incentiveType: '赠送会员',
-    giftMap: { '5169': '30天 VIP 会员（SKU 3802）' },
-    ruleCopy: '1. 21 天挑战期内累计完成 15 天打卡任务（每日 00:00 刷新）；\n2. 睡眠监测 ≥ 360 分钟（须当日 23:59 前开启、次日 14:00 前正常结束，意外中断统一判失败）；听音频 ≥ 20 分钟（播放中每 1 分钟/暂停/进打卡页实时同步，次日 00:00 结算）；\n3. 达标后 3 天内点击「领取奖励」，自动发放绑定的赠送会员权益。'
+    incentiveType: '领取会员 / 全额退款（二选一）',
+    giftMap: {},
+    ruleCopy: '1. 挑战周期统一从报名次日 00:00 起算第 1 天，21 天内累计完成 15 天打卡；\n2. 每日站内完成睡眠监测 ≥ 360 分钟（监测意外中断判失败）且听音频 ≥ 20 分钟（播放中实时同步），并须于当日 23:59 前进入本页点击「打卡」按钮才算完成；\n3. 挑战成功后 3 天内可在「领取会员（按所购同 SKU 新建 0 元订单）」与「全额退款」中二选一。'
   },
   1003: {
     id: 1003,
@@ -1348,16 +1348,16 @@ const NC_RULES = {
     audioMin: 0,
     checkInStart: '20:00',
     checkInEnd: '23:00',
-    incentiveType: '全额退款 + 赠送会员',
-    giftMap: { '5166': '7天 VIP 会员（SKU 3801）' },
-    ruleCopy: '1. 7 天内连续 5 天于每晚 20:00–23:00 开启睡眠监测，并于次日 14:00 前正常结束产出睡眠报告即达标（监测意外中断统一判本次打卡失败）；\n2. 仅统计报名成功之后产生的站内行为，支持同时参加多个挑战赛，完成一次任务同步计入所有匹配挑战；\n3. 达标后 3 天内点击「领取奖励」，同时生成全额退款工单并发放赠送 7 天 VIP 会员。'
+    incentiveType: '领取会员 / 全额退款（二选一）',
+    giftMap: {},
+    ruleCopy: '1. 挑战周期统一从报名次日 00:00 起算第 1 天，7 天内连续 5 天达标即可；\n2. 每晚 20:00–23:00 开启睡眠监测并产出睡眠报告（监测意外中断判失败），起床后须于当日 23:59 前进入本页点击「打卡」按钮；支持多挑战并行且任务进度共享；\n3. 挑战成功后 3 天内可在「领取会员（按所购同 SKU 新建 0 元订单）」与「全额退款」中二选一。'
   }
 };
 const NC_SKUS = {
-  '5198': { id: '5198', name: '12个月超级会员挑战赛', price: 168, ruleId: 1001, tag: '打卡成功全额返现 · 主推' },
-  '5199': { id: '5199', name: '12个月普通会员挑战赛', price: 98, ruleId: 1001, tag: '打卡成功全额返现' },
-  '5169': { id: '5169', name: '21天好眠挑战赛', price: 58, ruleId: 1002, tag: '达标赠 30 天 VIP' },
-  '5166': { id: '5166', name: '新人7天打卡全额返', price: 38, ruleId: 1003, tag: '全额返 + 赠 7 天 VIP' }
+  '5198': { id: '5198', name: '12个月超级会员挑战赛', price: 168, ruleId: 1001, tag: '达标二选一：领同款会员 / 全额退款' },
+  '5199': { id: '5199', name: '12个月普通会员挑战赛', price: 98, ruleId: 1001, tag: '达标二选一：领同款会员 / 全额退款' },
+  '5169': { id: '5169', name: '21天好眠挑战赛', price: 58, ruleId: 1002, tag: '达标二选一：领同款会员 / 全额退款' },
+  '5166': { id: '5166', name: '新人7天打卡全额返', price: 38, ruleId: 1003, tag: '达标二选一：领同款会员 / 全额退款' }
 };
 const NC_PAGES = [
   {
@@ -1365,7 +1365,7 @@ const NC_PAGES = [
     code: 'b77eb6a94f2c',
     theme: 'gold',
     title: '0元免费得12个月会员',
-    sub: '10 天内连续 5 天产出睡眠报告 · 达标全额返',
+    sub: '10 天内连续 5 天产出睡眠报告 · 达标二选一',
     accent: '#f59e0b',
     btnColor: 'linear-gradient(100deg,#f59e0b,#ea580c)',
     skus: ['5198', '5199'],
@@ -1377,7 +1377,7 @@ const NC_PAGES = [
     code: 'e41c92d80a11',
     theme: 'ocean',
     title: '21天好眠监测+听音频挑战',
-    sub: '21 天累计 15 天组合打卡 · 达标赠 30 天 VIP',
+    sub: '21 天累计 15 天组合打卡 · 达标二选一',
     accent: '#38bdf8',
     btnColor: 'linear-gradient(100deg,#6366f1,#0ea5e9)',
     skus: ['5169'],
@@ -1389,7 +1389,7 @@ const NC_PAGES = [
     code: '9f3a18c72e05',
     theme: 'sunset',
     title: '新人7天早睡打卡挑战',
-    sub: '每晚 20:00–23:00 连续 5 天 · 全额返 + 赠 7 天 VIP',
+    sub: '每晚 20:00–23:00 连续 5 天 · 达标二选一',
     accent: '#fb7185',
     btnColor: 'linear-gradient(100deg,#f97316,#ec4899)',
     skus: ['5166'],
@@ -1603,20 +1603,24 @@ function ncEnrollWithSku(skuId, sourceLabel) {
     skuId: sku.id,
     source: sourceLabel || '挑战赛 H5 报名页',
     enrolledAt: Date.now(),
+    startedNextDay: false,
+    todayReady: false,
     checkedDays: [],
     todayTasks: { report: false, monitor: false, audio: false },
     status: 'ongoing',
     completedAt: 0,
     claimed: false,
+    claimedType: '',
     expired: false,
     ticketNo: '',
-    giftGranted: ''
+    memberOrderNo: '',
+    nextDayPassed: false
   };
   ncUpsertRecord(record);
   S.ncActiveRuleId = rule.id;
   S.modal = '';
   const totalOngoing = ncReadRecords().filter(r => r.status === 'ongoing').length;
-  toast(`支付成功（¥${sku.price}）· 当前共 ${totalOngoing} 个进行中挑战`);
+  toast(`支付成功（¥${sku.price}）· 挑战将于次日 00:00 正式开启第 1 天`);
   go('ncCheckin');
 }
 function ncCheckTodayComplete(rec) {
@@ -1632,12 +1636,12 @@ function ncCheckTodayComplete(rec) {
 }
 function ncAdvanceDayIfComplete(rec) {
   const rule = NC_RULES[rec.ruleId];
-  if (!rule || rec.status !== 'ongoing') return false;
-  if (!ncCheckTodayComplete(rec)) return false;
+  if (!rule || rec.status !== 'ongoing' || !rec.startedNextDay || !rec.todayReady) return false;
   const nextDay = rec.checkedDays.length + 1;
   if (nextDay <= rule.totalDays) {
     rec.checkedDays.push(nextDay);
     rec.todayTasks = { report: false, monitor: false, audio: false };
+    rec.todayReady = false;
     if (rec.checkedDays.length >= rule.needDays) {
       rec.status = 'success';
       rec.completedAt = Date.now();
@@ -1650,10 +1654,9 @@ function ncAdvanceDayIfComplete(rec) {
 function ncRecordInAppBehavior(kind) {
   const list = ncReadRecords();
   let updatedCount = 0;
-  let winCount = 0;
-  let checkedCount = 0;
+  let readyCount = 0;
   list.forEach(rec => {
-    if (rec.status !== 'ongoing') return;
+    if (rec.status !== 'ongoing' || !rec.startedNextDay) return;
     const rule = NC_RULES[rec.ruleId];
     if (!rule) return;
     let touched = false;
@@ -1665,16 +1668,15 @@ function ncRecordInAppBehavior(kind) {
     }
     if (!touched) return;
     updatedCount++;
-    const res = ncAdvanceDayIfComplete(rec);
-    if (res === 'success') winCount++;
-    else if (res === 'checked') checkedCount++;
+    if (ncCheckTodayComplete(rec)) {
+      rec.todayReady = true;
+      readyCount++;
+    }
   });
   if (!updatedCount) return;
   ncSaveRecords(list);
-  if (winCount > 0) {
-    toast(`🎉 站内一次任务同步计入 ${updatedCount} 个挑战，其中 ${winCount} 个已达标成功！`);
-  } else if (checkedCount > 0) {
-    toast(`✓ 站内一次任务已同步完成 ${checkedCount} 个挑战赛的今日打卡`);
+  if (readyCount > 0) {
+    toast(`✓ 站内任务已达标（命中 ${readyCount} 个挑战），请于今日 23:59 前进入打卡页点击「打卡」`);
   } else {
     toast(`✓ 已同步记录至 ${updatedCount} 个进行中的挑战赛进度`);
   }
@@ -1762,7 +1764,7 @@ function ncEnroll() {
       <div class="nc-detail-art">${ncDetailArtwork(pg, rule)}</div>
       <div class="nc-detail-box">
         <h3>✨ 活动说明与打卡规则</h3>
-        <p>· 打卡方式：${rule.modes.join(' + ')}${rule.monitorMin ? `（监测 ≥ ${rule.monitorMin} 分钟）` : ''}${rule.audioMin ? `（听音频 ≥ ${rule.audioMin} 分钟）` : ''}\n· 打卡要求：${rule.totalDays} 天内${rule.continuous ? '连续' : '累计'}打卡 ${rule.needDays} 天（每日 00:00 刷新）\n· 打卡时间：${ncTimeWindowText(rule)}\n· 结算口径：听音频播放中实时同步、次日 00:00 结算；睡眠监测/报告按开启日归属、次日 14:00 截单，意外中断统一判打卡失败\n· 达标激励：${rule.incentiveType}（挑战成功后 3 天内领取有效）</p>
+        <p>· 打卡方式：${rule.modes.join(' + ')}${rule.monitorMin ? `（监测 ≥ ${rule.monitorMin} 分钟）` : ''}${rule.audioMin ? `（听音频 ≥ ${rule.audioMin} 分钟）` : ''}\n· 挑战周期：统一从报名次日 00:00 起算第 1 天，${rule.totalDays} 天内${rule.continuous ? '连续' : '累计'}打卡 ${rule.needDays} 天\n· 打卡方式：站内完成任务后，须于当日 23:59 前进入打卡页点击「打卡」按钮才算完成（0 点清空）\n· 打卡时间：${ncTimeWindowText(rule)}（监测意外中断统一判本次打卡失败）\n· 达标奖励：挑战成功后 3 天内二选一——领取会员（按所购同 SKU 新建 0 元订单）或 全额退款（自动生单）</p>
       </div>
     </div>
     <div class="nc-fixed-cta">
@@ -1793,6 +1795,14 @@ function ncCheckin() {
     </div>`;
   }).join('');
 
+  const checkinBtn = !rec.startedNextDay
+    ? `<button class="nc-cta-btn" style="background:#334155;margin-top:14px" disabled>明日 00:00 正式开启第 1 天打卡</button>
+       <p class="muted" style="text-align:center;font-size:12px;margin:8px 0 0">报名当晚可正常开启睡眠监测，次日起床进入本页即可打第 1 天卡</p>`
+    : rec.todayReady
+      ? `<button class="nc-cta-btn" style="background:linear-gradient(100deg,#14b8a6,#0ea5e9);margin-top:14px" data-a="ncClickCheckin">✓ 立即打卡（今日有效至 23:59）</button>`
+      : `<button class="nc-cta-btn" style="background:#334155;margin-top:14px" disabled>请先在站内完成今日任务后点击打卡</button>
+         <p class="muted" style="text-align:center;font-size:12px;margin:8px 0 0">完成任务后须于当日 23:59 前点击本按钮才算打卡成功，0 点清零</p>`;
+
   return `<article class="page nc-checkin-page">
     <header class="toolbar">
       ${B('ncBackLobby',icon('back'),'circle','aria-label="返回挑战赛列表"')}
@@ -1802,14 +1812,16 @@ function ncCheckin() {
     <section class="nc-task-card">
       <h3><span>打卡进度（共 ${rule.totalDays} 天 · 需${rule.continuous ? '连续' : '累计'} ${rule.needDays} 天）</span><small>已打卡 ${rec.checkedDays.length} 天</small></h3>
       <div class="nc-cal-grid">${calCells}</div>
+      ${checkinBtn}
     </section>
 
     <section class="nc-demo-panel">
-      <small>⚡ 原型交互快捷演示（也可直接去首页做监测 / 助眠页听音频触发站内打卡）</small>
+      <small>⚡ 原型交互快捷演示（也可直接去首页做监测 / 助眠页听音频触发站内达标）</small>
       <div class="nc-demo-btns">
-        <button data-a="ncSimDay">模拟站内打卡 +1 天</button>
-        <button data-a="ncSimAudioSync">模拟音频播放中实时同步</button>
-        <button data-a="ncSimInterrupt">模拟监测意外中断（判失败）</button>
+        ${!rec.startedNextDay ? '<button data-a="ncSimStartDay1">模拟到报名次日 00:00（开启第 1 天）</button>' : ''}
+        ${rec.startedNextDay ? '<button data-a="ncSimDay">模拟站内完成任务（点亮打卡按钮）</button>' : ''}
+        ${rec.startedNextDay ? '<button data-a="ncSimAudioSync">模拟音频播放中实时同步</button>' : ''}
+        ${rec.startedNextDay ? '<button data-a="ncSimInterrupt">模拟监测意外中断（判失败）</button>' : ''}
         <button data-a="ncSimWin">一键模拟挑战成功</button>
         <button data-a="ncSimFail">模拟断签/超期失败</button>
         <button data-a="ncClearActive">重置挑战状态</button>
@@ -1828,35 +1840,38 @@ function ncSuccess() {
   if (!rec) return challenge();
   const rule = NC_RULES[rec.ruleId];
   const sku = NC_SKUS[rec.skuId];
-  const hasIncentive = rule.incentiveType !== '无激励';
-  const giftName = (rule.giftMap && rule.giftMap[sku.id]) || '绑定赠送会员 SKU';
 
   let actionBlock = '';
-  if (!hasIncentive) {
-    actionBlock = `<div class="nc-ticket-box">🎉 恭喜完成本次习惯养成挑战！本次规则配置为「无激励」，仅展示成功祝贺。</div>`;
-  } else if (rec.claimed) {
+  if (rec.claimed) {
     actionBlock = `<div class="nc-ticket-box">
-      <b>✓ 奖励已领取</b><br>
-      ${rec.ticketNo ? `· 已自动生成全额退款工单：<b>${rec.ticketNo}</b>（进入后台审核打款）<br>` : ''}
-      ${rec.giftGranted ? `· 已自动发放赠送会员：<b>${rec.giftGranted}</b>` : ''}
+      <b>✓ 奖励已领取（二选一已生效）</b><br>
+      ${rec.claimedType === 'member'
+        ? `· 已选择「领取会员」：按所购 SKU ${sku.id}（${sku.name}）新建 0 元订单 <b>${rec.memberOrderNo}</b>，会员权益已自动到账`
+        : `· 已选择「全额退款」：已自动生成全额退款工单 <b>${rec.ticketNo}</b>（¥${sku.price}，进入后台审核打款）`}
     </div>
-    <button class="nc-cta-btn" style="background:#334155" disabled>已领取</button>`;
+    <div style="display:flex;gap:10px;width:100%;margin-top:12px">
+      <button class="nc-cta-btn" style="flex:1;background:#334155" disabled>${rec.claimedType === 'member' ? '已领取会员' : '领取会员（已失效）'}</button>
+      <button class="nc-cta-btn" style="flex:1;background:#334155" disabled>${rec.claimedType === 'refund' ? '已申请全额退款' : '全额退款（已失效）'}</button>
+    </div>`;
   } else if (rec.expired) {
     actionBlock = `<div class="nc-expire-note" style="color:#fca5a5;border-color:#ef444466;background:#ef444422">⏰ 已超过挑战成功后 3 天领奖有效期，奖励已失效</div>
-    <button class="nc-cta-btn" style="background:#334155" disabled>奖励已过期（不可再领）</button>`;
+    <div style="display:flex;gap:10px;width:100%;margin-top:12px">
+      <button class="nc-cta-btn" style="flex:1;background:#334155" disabled>领取会员（已过期）</button>
+      <button class="nc-cta-btn" style="flex:1;background:#334155" disabled>全额退款（已过期）</button>
+    </div>`;
   } else {
-    const rewardPreview = rule.incentiveType === '全额退款' ? `全额退款 ¥${sku.price}（自动生成退款工单）`
-      : rule.incentiveType === '赠送会员' ? `赠送会员：${giftName}`
-      : `全额退款 ¥${sku.price}（自动生单）+ 赠送 ${giftName}`;
     actionBlock = `<div class="nc-coupon-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <span class="nc-pill gold">专属达标奖励</span>
+        <span class="nc-pill gold">专属达标奖励 · 二选一</span>
         <small style="color:#fde68a">有效期 3 天</small>
       </div>
-      <strong style="display:block;font-size:16px;color:#fff;margin-bottom:4px">${rewardPreview}</strong>
-      <small style="color:#cbd5e1">由规则 #${rule.id}「激励编辑」决定</small>
+      <strong style="display:block;font-size:15px;color:#fff;margin-bottom:4px">方案一：领取会员（按所购 ${sku.name} 新建 0 元订单）</strong>
+      <small style="color:#cbd5e1">方案二：全额退款 ¥${sku.price}（自动生成退款工单审核打款）</small>
     </div>
-    <button class="nc-cta-btn" style="background:linear-gradient(100deg,#f59e0b,#ea580c)" data-a="ncClaimReward">立即领取奖励</button>`;
+    <div style="display:flex;gap:10px;width:100%;margin-top:12px">
+      <button class="nc-cta-btn" style="flex:1;background:linear-gradient(100deg,#f59e0b,#ea580c)" data-a="ncChooseReward" data-type="member">领取会员</button>
+      <button class="nc-cta-btn" style="flex:1;background:linear-gradient(100deg,#6366f1,#4f46e5)" data-a="ncChooseReward" data-type="refund">全额退款</button>
+    </div>`;
   }
 
   return `<article class="page nc-result-page">
@@ -1868,14 +1883,14 @@ function ncSuccess() {
       <div class="nc-result-row"><span>参与 SKU</span><b>${sku.name}（¥${sku.price}）</b></div>
       <div class="nc-result-row"><span>完成进度</span><b>${rec.checkedDays.length} / ${rule.needDays} 天（${rule.continuous ? '连续' : '累计'}）</b></div>
       <div class="nc-result-row"><span>打卡方式</span><b>${rule.modes.join(' + ')}</b></div>
-      <div class="nc-result-row"><span>激励配置</span><b>${rule.incentiveType}</b></div>
+      <div class="nc-result-row"><span>达标奖励</span><b>领取会员 / 全额退款（二选一）</b></div>
     </div>
     ${actionBlock}
     <div class="nc-demo-panel" style="width:100%;margin-top:16px;text-align:left">
       <small>⚡ 原型状态演示</small>
       <div class="nc-demo-btns">
         <button data-a="ncSimNextDay">模拟到次日（可再进 H5 报名）</button>
-        ${!rec.claimed && !rec.expired && hasIncentive ? '<button data-a="ncSimExpire">模拟超过3天未领（过期）</button>' : ''}
+        ${!rec.claimed && !rec.expired ? '<button data-a="ncSimExpire">模拟超过3天未领（过期）</button>' : ''}
         <button data-a="ncClearActive">结束并回到挑战赛列表</button>
       </div>
     </div>
@@ -2419,7 +2434,7 @@ function monitorSheet(){
  return `<section class="section today-picks"><div class="heading"><h2>今日专属推荐</h2></div><div class="rail today-rail">${todayPicks().slice(0,4).map(monitorPickCard).join('')}</div></section>${nearSection()}${privatePicksSection()}${effectSection('听你所需')}<section class="section monitor-categories"><h2>更多内容</h2><div class="rail">${types.map((type,i)=>`<button class="category-tile" data-a="monitorCategory" data-value="${type}">${artwork(keys[i][0])}<span><strong>${type}</strong><small>${tracks.filter(t=>t.type===type&&!t.series).length}个音频</small><i>⌄</i></span></button>`).join('')}</div></section>`;
 }
 
-function renderModal(){renderNoiseBar();const entering=!!S.modal&&modal.dataset.kind!==S.modal;modal.dataset.kind=S.modal;app.inert=!!S.modal;if(!S.modal){modal.innerHTML='';return}let title='',body='',full=false,t=get(S.playerTrack);if(S.modal==='more'){title='';body=morePage();full=true}else if(S.modal==='monitorAudio'){body=monitorSheet();full=true}else if(S.modal==='monitorTimer'){title='定时播放';body=`<p class="muted">时间到后停止音频，睡眠监测继续。</p>${chips(['关闭','15','30','45','60','自定义'],S.timer?String(S.timer):'关闭','timer')}${S.customTimer?'<form id="timer-form" class="custom-time"><input aria-label="自定义分钟" type="number" name="minutes" min="61" max="1440" placeholder="61–1440分钟" required><button type="submit">确定</button></form>':''}` }else if(S.modal==='settings'){title='播放设置';body=`<h3>播放模式</h3>${chips(['单曲一次','单曲循环',...(t.series?['列表一次','列表循环']:[])],S.mode,'mode')}<h3>定时关闭</h3>${chips(['关闭','15','30','45','60','自定义'],S.timer?String(S.timer):'关闭','timer')}${S.customTimer?'<form id="timer-form" class="custom-time"><input aria-label="自定义分钟" type="number" name="minutes" min="61" max="1440" placeholder="61–1440分钟" required><button type="submit">确定</button></form>':''}<p class="muted">${S.timer?'将在 '+S.timer+' 分钟后停止播放':'未设置定时关闭'}</p>`}else if(S.modal==='playlist'){title='播放列表 · '+(t.id==='course'?21:7)+'个音频';body=lessonRows(t)}else if(S.modal==='h5'){title='什么是'+S.tab+'？';body='<div class="empty">类型介绍 H5 尚未完成<br>此处保留页面入口</div>'}else if(S.modal==='alarm'){title='闹钟设置';body=`${chips(['闹钟','任务闹钟','智能闹钟','关闭'],S.alarmKind,'alarmKind')}<form id="alarm-form"><label for="alarm-time">响铃时间</label><input id="alarm-time" name="alarmTime" type="time" value="${S.alarmTime}" required ${S.alarmKind==='关闭'?'disabled':''}>${B('saveAlarm','保存','primary')}</form>`}else if(S.modal==='ncPay'){const sk=NC_SKUS[S.ncPaySkuId||'5198'],rl=NC_RULES[sk.ruleId];title='确认报名支付';body=`<div class="nc-retain-card"><strong>${sk.name} · ¥${sk.price}</strong><p>绑定挑战规则 #${rl.id}（${rl.totalDays}天${rl.continuous?'连续':'累计'}打卡${rl.needDays}天）<br>支付成功后自动进入固定打卡页，报名前行为不计入打卡。</p></div><div style="display:flex;gap:10px;margin-top:16px">${B('ncCancelPay','取消支付','mc-map-btn','style="flex:1;padding:12px;border-radius:20px;text-align:center"')}${B('ncConfirmPay','确认支付 ¥'+sk.price,'primary','style="flex:1"')}</div>`}else if(S.modal==='ncCancelRetain'){const sk=NC_SKUS[S.ncPaySkuId||'5198'];title='真的要放弃挑战机会吗？';body=`${ncRetainArtwork('取消挽留 · 取消支付触发','达标即可享专属奖励','完成打卡就能领福利，现在继续立省到底')}<div class="nc-retain-card"><strong>${sk.name} · ¥${sk.price}</strong><p>立即完成支付即可激活挑战并解锁会员权益。</p></div><div style="display:flex;gap:10px;margin-top:16px">${B('close','残忍离开','mc-map-btn','style="flex:1;padding:12px;border-radius:20px;text-align:center"')}${B('ncConfirmPay','继续支付 ¥'+sk.price,'primary','style="flex:1"')}</div>`}else if(S.modal==='ncCloseRetain'){const pg=NC_PAGES.find(p=>p.id===S.ncPageId)||NC_PAGES[0],sk=NC_SKUS[S.ncSkuId||pg.skus[0]];title='等等，福利即将失效';body=`${ncRetainArtwork('关闭挽留 · 退出页面触发',pg.title,'退出将错失本次打卡返现/赠会员名额')}<div class="nc-retain-card"><strong>${sk.name} · ¥${sk.price}</strong><p>确定要放弃参与本次挑战吗？</p></div><div style="display:flex;gap:10px;margin-top:16px">${B('ncForceLeave','确认退出','mc-map-btn','style="flex:1;padding:12px;border-radius:20px;text-align:center"')}${B('ncStartPay','立即报名 ¥'+sk.price,'primary','style="flex:1"')}</div>`}else if(S.modal==='ncFullscreenDemo'){const sk=NC_SKUS['5169'],rl=NC_RULES[sk.ruleId];title='全屏弹窗（直接拉起挑战赛 SKU）';body=`<div class="nc-hero-card" style="background:linear-gradient(135deg,#4f46e5,#0ea5e9);margin-bottom:12px"><small>站内全屏弹窗 · 不经 H5 报名页</small><h2>${rl.name}</h2><p>直接拉起 SKU ${sk.id}（¥${sk.price}），支付后自动读取关联规则 #${rl.id} 进入固定打卡页！</p></div>${B('ncFullscreenPay','¥'+sk.price+' 立即拉起支付（全屏直购）','primary')}`}else {title='提示';body='<p>该功能不在本次原型范围内。</p>'}modal.innerHTML=`<div class="sheet-backdrop"><div class="sheet-scrim" aria-hidden="true"></div><section class="sheet ${full?'full':''} ${S.modal==='more'?'more-sheet':''}" role="dialog" aria-modal="true" aria-label="${title||'选择音频'}"><div class="handle"></div>${(S.modal==='monitorAudio'||S.modal==='more')?'':`<header class="${title?'':'no-title'}">${title?`<h2>${title}</h2>`:''}${B('close','×','circle','aria-label="关闭弹窗"')}</header>`}${body}</section></div>`;fitRecommendViewport(modal);if(entering&&motionEnabled()){modal.querySelector('.sheet').animate([{transform:'translate3d(0,32px,0)',opacity:.85},{transform:'translate3d(0,0,0)',opacity:1}],{duration:400,easing:'cubic-bezier(.16,1,.3,1)'});modal.querySelector('.sheet-scrim').animate([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'})}}
+function renderModal(){renderNoiseBar();const entering=!!S.modal&&modal.dataset.kind!==S.modal;modal.dataset.kind=S.modal;app.inert=!!S.modal;if(!S.modal){modal.innerHTML='';return}let title='',body='',full=false,t=get(S.playerTrack);if(S.modal==='more'){title='';body=morePage();full=true}else if(S.modal==='monitorAudio'){body=monitorSheet();full=true}else if(S.modal==='monitorTimer'){title='定时播放';body=`<p class="muted">时间到后停止音频，睡眠监测继续。</p>${chips(['关闭','15','30','45','60','自定义'],S.timer?String(S.timer):'关闭','timer')}${S.customTimer?'<form id="timer-form" class="custom-time"><input aria-label="自定义分钟" type="number" name="minutes" min="61" max="1440" placeholder="61–1440分钟" required><button type="submit">确定</button></form>':''}` }else if(S.modal==='settings'){title='播放设置';body=`<h3>播放模式</h3>${chips(['单曲一次','单曲循环',...(t.series?['列表一次','列表循环']:[])],S.mode,'mode')}<h3>定时关闭</h3>${chips(['关闭','15','30','45','60','自定义'],S.timer?String(S.timer):'关闭','timer')}${S.customTimer?'<form id="timer-form" class="custom-time"><input aria-label="自定义分钟" type="number" name="minutes" min="61" max="1440" placeholder="61–1440分钟" required><button type="submit">确定</button></form>':''}<p class="muted">${S.timer?'将在 '+S.timer+' 分钟后停止播放':'未设置定时关闭'}</p>`}else if(S.modal==='playlist'){title='播放列表 · '+(t.id==='course'?21:7)+'个音频';body=lessonRows(t)}else if(S.modal==='h5'){title='什么是'+S.tab+'？';body='<div class="empty">类型介绍 H5 尚未完成<br>此处保留页面入口</div>'}else if(S.modal==='alarm'){title='闹钟设置';body=`${chips(['闹钟','任务闹钟','智能闹钟','关闭'],S.alarmKind,'alarmKind')}<form id="alarm-form"><label for="alarm-time">响铃时间</label><input id="alarm-time" name="alarmTime" type="time" value="${S.alarmTime}" required ${S.alarmKind==='关闭'?'disabled':''}>${B('saveAlarm','保存','primary')}</form>`}else if(S.modal==='ncPay'){const sk=NC_SKUS[S.ncPaySkuId||'5198'],rl=NC_RULES[sk.ruleId];title='确认报名支付';body=`<div class="nc-retain-card"><strong>${sk.name} · ¥${sk.price}</strong><p>绑定挑战规则 #${rl.id}（${rl.totalDays}天${rl.continuous?'连续':'累计'}打卡${rl.needDays}天）<br>支付成功后自动进入固定打卡页，报名前行为不计入打卡。</p></div><div style="display:flex;gap:10px;margin-top:16px">${B('ncCancelPay','取消支付','mc-map-btn','style="flex:1;padding:12px;border-radius:20px;text-align:center"')}${B('ncConfirmPay','确认支付 ¥'+sk.price,'primary','style="flex:1"')}</div>`}else if(S.modal==='ncCancelRetain'){const sk=NC_SKUS[S.ncPaySkuId||'5198'];title='真的要放弃挑战机会吗？';body=`${ncRetainArtwork('取消挽留 · 取消支付触发','达标即可享专属奖励','完成打卡就能领福利，现在继续立省到底')}<div class="nc-retain-card"><strong>${sk.name} · ¥${sk.price}</strong><p>立即完成支付即可激活挑战并解锁会员权益。</p></div><div style="display:flex;gap:10px;margin-top:16px">${B('close','残忍离开','mc-map-btn','style="flex:1;padding:12px;border-radius:20px;text-align:center"')}${B('ncConfirmPay','继续支付 ¥'+sk.price,'primary','style="flex:1"')}</div>`}else if(S.modal==='ncCloseRetain'){const pg=NC_PAGES.find(p=>p.id===S.ncPageId)||NC_PAGES[0],sk=NC_SKUS[S.ncSkuId||pg.skus[0]];title='等等，福利即将失效';body=`${ncRetainArtwork('关闭挽留 · 退出页面触发',pg.title,'退出将错失本次打卡返现/赠会员名额')}<div class="nc-retain-card"><strong>${sk.name} · ¥${sk.price}</strong><p>确定要放弃参与本次挑战吗？</p></div><div style="display:flex;gap:10px;margin-top:16px">${B('ncForceLeave','确认退出','mc-map-btn','style="flex:1;padding:12px;border-radius:20px;text-align:center"')}${B('ncStartPay','立即报名 ¥'+sk.price,'primary','style="flex:1"')}</div>`}else if(S.modal==='ncFullscreenDemo'){const sk=NC_SKUS['5169'],rl=NC_RULES[sk.ruleId];title='全屏弹窗（直接拉起挑战赛 SKU）';body=`<div class="nc-hero-card" style="background:linear-gradient(135deg,#4f46e5,#0ea5e9);margin-bottom:12px"><small>站内全屏弹窗 · 不经 H5 报名页</small><h2>${rl.name}</h2><p>直接拉起 SKU ${sk.id}（¥${sk.price}），支付后自动读取关联规则 #${rl.id} 进入固定打卡页！</p></div>${B('ncFullscreenPay','¥'+sk.price+' 立即拉起支付（全屏直购）','primary')}`}else if(S.modal==='ncConfirmReward'){const rec=ncActive(),sk=rec&&NC_SKUS[rec.skuId],isMember=S.ncPendingRewardType==='member';title=isMember?'确认领取会员？':'确认申请全额退款？';body=`<div class="nc-retain-card"><strong>${isMember?`领取同款会员：${sk?.name||''}`:`全额退款：¥${sk?.price||0}`}</strong><p>${isMember?`确认后将按您下单的 SKU ${sk?.id||''} 新建一笔 0 元订单直接发放会员权益。`:`确认后将自动生成一条退款工单进入后台审核并原路退回报名费。`}<br><b style="color:#fde68a">注意：「领取会员」与「全额退款」为二选一，确认后不可更改！</b></p></div><div style="display:flex;gap:10px;margin-top:16px">${B('close','再想想','mc-map-btn','style="flex:1;padding:12px;border-radius:20px;text-align:center"')}${B('ncConfirmReward',isMember?'确认领取会员':'确认全额退款','primary','style="flex:1"')}</div>`}else {title='提示';body='<p>该功能不在本次原型范围内。</p>'}modal.innerHTML=`<div class="sheet-backdrop"><div class="sheet-scrim" aria-hidden="true"></div><section class="sheet ${full?'full':''} ${S.modal==='more'?'more-sheet':''}" role="dialog" aria-modal="true" aria-label="${title||'选择音频'}"><div class="handle"></div>${(S.modal==='monitorAudio'||S.modal==='more')?'':`<header class="${title?'':'no-title'}">${title?`<h2>${title}</h2>`:''}${B('close','×','circle','aria-label="关闭弹窗"')}</header>`}${body}</section></div>`;fitRecommendViewport(modal);if(entering&&motionEnabled()){modal.querySelector('.sheet').animate([{transform:'translate3d(0,32px,0)',opacity:.85},{transform:'translate3d(0,0,0)',opacity:1}],{duration:400,easing:'cubic-bezier(.16,1,.3,1)'});modal.querySelector('.sheet-scrim').animate([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'})}}
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function starLayer(){
   const rnd=mulberry32(20261031);let out='';
@@ -2623,25 +2638,42 @@ case 'ncCancelPay': {
 case 'ncConfirmPay':
   ncEnrollWithSku(S.ncPaySkuId || '5198', S.ncPaySource || '挑战赛 H5 报名页');
   break;
-case 'ncSimDay': {
+case 'ncSimStartDay1': {
   const list = ncReadRecords();
-  const ongoing = list.filter(r => r.status === 'ongoing');
-  if (!ongoing.length) break;
-  let winCount = 0;
-  ongoing.forEach(r => {
-    r.todayTasks = { report: true, monitor: true, audio: true };
-    const res = ncAdvanceDayIfComplete(r);
-    if (res === 'success') winCount++;
-  });
+  list.forEach(r => { if (r.status === 'ongoing') r.startedNextDay = true; });
   ncSaveRecords(list);
-  const cur = ncActive();
-  if (cur && cur.status === 'success') {
-    toast(ongoing.length > 1 ? `🎉 本次任务同步完成 ${ongoing.length} 个挑战赛今日打卡，当前挑战已达标！` : '🎉 挑战达标！已进入挑战成功页');
+  toast('已到达报名次日 00:00：第 1 天挑战正式开启，完成站内任务后即可点击打卡');
+  redraw();
+  break;
+}
+case 'ncClickCheckin': {
+  const rec = ncActive();
+  if (!rec || rec.status !== 'ongoing' || !rec.startedNextDay || !rec.todayReady) break;
+  const res = ncAdvanceDayIfComplete(rec);
+  ncUpsertRecord(rec);
+  if (res === 'success') {
+    toast('🎉 打卡成功，已达标进入挑战成功页（3 天内二选一领奖）');
     render();
   } else {
-    toast(ongoing.length > 1 ? `✓ 站内一次任务同步计入 ${ongoing.length} 个进行中的挑战赛（+1天）` : `✓ 模拟打卡成功（${cur.checkedDays.length}/${NC_RULES[cur.ruleId].needDays} 天）`);
+    toast(`✓ 今日打卡成功（${rec.checkedDays.length}/${NC_RULES[rec.ruleId].needDays} 天）`);
     redraw();
   }
+  break;
+}
+case 'ncSimDay': {
+  const list = ncReadRecords();
+  const ongoing = list.filter(r => r.status === 'ongoing' && r.startedNextDay);
+  if (!ongoing.length) {
+    toast('请先点击「模拟到报名次日 00:00」开启第 1 天');
+    break;
+  }
+  ongoing.forEach(r => {
+    r.todayTasks = { report: true, monitor: true, audio: true };
+    r.todayReady = true;
+  });
+  ncSaveRecords(list);
+  toast(ongoing.length > 1 ? `✓ 站内一次任务同步点亮 ${ongoing.length} 个挑战的今日打卡按钮，请点击「立即打卡」` : '✓ 站内任务已达标，请于今日 23:59 前点击「立即打卡」按钮');
+  redraw();
   break;
 }
 case 'ncSimWin': {
@@ -2694,20 +2726,31 @@ case 'ncSimFail': {
   render();
   break;
 }
-case 'ncClaimReward': {
+case 'ncChooseReward': {
   const rec = ncActive();
   if (!rec || rec.status !== 'success' || rec.claimed || rec.expired) break;
-  const rule = NC_RULES[rec.ruleId];
+  S.ncPendingRewardType = e.dataset.type === 'member' ? 'member' : 'refund';
+  S.modal = 'ncConfirmReward';
+  renderModal();
+  break;
+}
+case 'ncConfirmReward': {
+  const rec = ncActive();
+  if (!rec || rec.status !== 'success' || rec.claimed || rec.expired) break;
   const sku = NC_SKUS[rec.skuId];
-  if (rule.incentiveType === '全额退款' || rule.incentiveType === '全额退款 + 赠送会员') {
+  const type = S.ncPendingRewardType === 'member' ? 'member' : 'refund';
+  rec.claimed = true;
+  rec.claimedType = type;
+  if (type === 'member') {
+    rec.memberOrderNo = 'ORD-FREE-' + String(Date.now()).slice(-6);
+  } else {
     rec.ticketNo = 'TK-' + String(Date.now()).slice(-6);
   }
-  if (rule.incentiveType === '赠送会员' || rule.incentiveType === '全额退款 + 赠送会员') {
-    rec.giftGranted = (rule.giftMap && rule.giftMap[sku.id]) || '绑定赠送会员 SKU';
-  }
-  rec.claimed = true;
   ncUpsertRecord(rec);
-  toast(rec.ticketNo ? `奖励已领取！已自动生成退款工单 ${rec.ticketNo}` : '奖励已领取！赠送会员已到账');
+  S.modal = '';
+  toast(type === 'member'
+    ? `已领取会员！按 SKU ${sku.id} 新建 0 元订单 ${rec.memberOrderNo}`
+    : `已提交全额退款！自动生成退款工单 ${rec.ticketNo}`);
   render();
   break;
 }
